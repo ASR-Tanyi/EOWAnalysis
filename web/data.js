@@ -57,7 +57,7 @@ export function catalog(name) {
   return cached(catalogs, name, async () => {
     const m = state.modules.get(name);
     const data = await load("catalog/" + name + ".json.gz");
-    return data.map(([rva, size, symbol, evidence, reachable, name, source, reason]) => {
+    return data.map(([rva, size, symbol, evidence, reachable, label, source, reason]) => {
       const f = {
         module: name,
         rva,
@@ -65,7 +65,7 @@ export function catalog(name) {
         symbol,
         evidence,
         reachable,
-        name,
+        name: label,
         source,
         reason,
         va: m.base + rva,
