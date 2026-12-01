@@ -20,10 +20,12 @@ def check(url, detailed):
         page.get_by_role("link", name="Inspect transfers").click()
         expect(page.get_by_text("rtld+0x88", exact=True)).to_be_visible()
         page.keyboard.press("/")
-        page.locator("#search-box").fill("main+0xbde10")
+        page.locator("#search-box").fill("set_nonnegative_field_19c")
         hit = page.locator("#search-results a").first
         expect(hit).to_contain_text("main+0xbde10", timeout=45000)
         hit.click()
+        expect(page.get_by_role("heading", name="set_nonnegative_field_19c")).to_be_visible()
+        expect(page.get_by_text("Reviewed alias", exact=True)).to_be_visible()
         expect(page.locator("pre.code")).to_contain_text("fcmp")
         page.get_by_role("link", name="C source", exact=True).click()
         expect(page.locator("pre.code")).to_contain_text("Cpu")
@@ -45,6 +47,8 @@ def check(url, detailed):
         else:
             expect(page.get_by_text("Differing bytes", exact=True)).to_be_visible()
         page.goto(url + "#graph")
+        expect(page.locator("[data-edges]").get_by_role("link", name="create_and_start_thread")).to_be_visible()
+        expect(page.get_by_role("link", name="Download nnMain CFG (DOT)")).to_have_attribute("href", "nnMain.cfg.dot")
         page.locator("[data-filter]").select_option("unknown")
         expect(page.locator("[data-edges]")).to_contain_text("call-register")
         expect(page.locator("[data-edges]")).to_contain_text("80")

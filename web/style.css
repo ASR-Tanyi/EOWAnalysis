@@ -547,6 +547,12 @@ dialog input {
   font-size: 13px;
   flex-wrap: wrap;
 }
+.name-reason {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  margin: 8px 0 0;
+  font-size: 13px;
+}
 pre.code {
   background: #162b24;
   color: #e5eee3;

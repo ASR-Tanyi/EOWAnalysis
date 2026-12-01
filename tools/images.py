@@ -101,8 +101,8 @@ class Image(Module):
                         for sn, info, other, section, value, size in
                         SYMBOL.iter_unpack(memoryview(n.image)[st:st + st_size])]
 
-    def code_pointers(self):
-        """Relocated data slots pointing into .text; these establish no call by themselves."""
+    def local_pointers(self):
+        """Relocated slots with a destination in this module's address space."""
         n = self.nso
         for slot, kind, symbol, addend in n.relocs:
             if kind == 257 and self.symbols[symbol][3]:
@@ -111,15 +111,16 @@ class Image(Module):
                 target = addend
             else:
                 continue
-            if self.in_text(self.base + target):
-                yield self.base + slot, self.base + target, "RELA"
+            yield self.base + slot, self.base + target, "RELA"
         if 36 in n.dyn:
             if n.dyn.get(37) != 8:
                 raise ValueError("Unsupported RELR entry size")
             for slot in relr_slots(n.image, n.dyn[36], n.dyn[35]):
-                target = n.u64(slot)
-                if self.in_text(self.base + target):
-                    yield self.base + slot, self.base + target, "RELR"
+                yield self.base + slot, self.base + n.u64(slot), "RELR"
+
+    def code_pointers(self):
+        """Relocated data slots pointing into .text; these establish no call by themselves."""
+        yield from (p for p in self.local_pointers() if self.in_text(p[1]))
 
     def unwind_ranges(self):
         """Read actual FDE extents, validating both PC encodings against the header."""

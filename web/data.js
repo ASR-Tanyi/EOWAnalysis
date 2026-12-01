@@ -57,7 +57,7 @@ export function catalog(name) {
   return cached(catalogs, name, async () => {
     const m = state.modules.get(name);
     const data = await load("catalog/" + name + ".json.gz");
-    return data.map(([rva, size, symbol, evidence, reachable]) => {
+    return data.map(([rva, size, symbol, evidence, reachable, name, source, reason]) => {
       const f = {
         module: name,
         rva,
@@ -65,6 +65,9 @@ export function catalog(name) {
         symbol,
         evidence,
         reachable,
+        name,
+        source,
+        reason,
         va: m.base + rva,
       };
       state.byAddress.set(f.va, f);
@@ -82,7 +85,16 @@ export function location(va) {
   return owner ? owner.name + "+" + hex(va - owner.base) : hex(va);
 }
 export const title = (f) =>
-  f.symbol || "sub_" + f.rva.toString(16).padStart(8, "0");
+  f.name || f.symbol || "sub_" + f.rva.toString(16).padStart(8, "0");
+const nameSources = {
+  symbol: "ELF symbol",
+  reviewed: "Reviewed alias",
+  inferred: "Inferred alias",
+  structure: "CFG-only alias",
+};
+export const nameSource = (f) => nameSources[f.source] || "";
+export const nameHint = (f) =>
+  [location(f.va), nameSource(f), f.reason].filter(Boolean).join("\n");
 export const link = (f, tab = "asm") =>
   "#fn/" + f.module + "/" + f.rva.toString(16) + "/" + tab;
 export function queryMatches(f, input) {
@@ -96,7 +108,7 @@ export function queryMatches(f, input) {
     const n = parseInt(exact[2], 16);
     if (f.rva === n || f.va === n) return true;
   }
-  return f.symbol.toLowerCase().includes(q);
+  return f.symbol.toLowerCase().includes(q) || title(f).toLowerCase().includes(q);
 }
 export async function getFunction(module, rva) {
   await catalog(module);

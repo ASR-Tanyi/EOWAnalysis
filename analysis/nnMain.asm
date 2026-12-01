@@ -15,11 +15,11 @@ L_7000360b70:
   7000360ba0  b90cf90a  str       w10, [x8, #0xcf8]
   7000360ba4  350012e9  cbnz      w9, #0x7000360e00  // conditional L_7000360e00
   7000360ba8  52809e00  mov       w0, #0x4f0
-  7000360bac  94934cc1  bl        #0x7002833eb0  // call main+0x2833eb0 plt:_Znwm
+  7000360bac  94934cc1  bl        #0x7002833eb0  // call main+0x2833eb0 plt:operator new
   7000360bb0  2a1f03e1  mov       w1, wzr
   7000360bb4  2a1f03e2  mov       w2, wzr
   7000360bb8  aa0003f3  mov       x19, x0
-  7000360bbc  94935095  bl        #0x7002834e10  // call main+0x2834e10 plt:_ZN2nn2os15InitializeEventEPNS0_9EventTypeEbNS0_14EventClearModeE
+  7000360bbc  94935095  bl        #0x7002834e10  // call main+0x2834e10 plt:nn::os::InitializeEvent
   7000360bc0  9100a260  add       x0, x19, #0x28
   7000360bc4  52806902  mov       w2, #0x348
   7000360bc8  2a1f03e1  mov       w1, wzr
@@ -55,7 +55,7 @@ L_7000360b70:
   7000360c40  f901e27f  str       xzr, [x19, #0x3c0]
   7000360c44  f901e67f  str       xzr, [x19, #0x3c8]
   7000360c48  f901ea68  str       x8, [x19, #0x3d0]
-  7000360c4c  94934d89  bl        #0x7002834270  // call main+0x2834270 plt:_ZNSt3__115recursive_mutexC1Ev
+  7000360c4c  94934d89  bl        #0x7002834270  // call main+0x2834270 plt:std::__1::recursive_mutex::recursive_mutex
   7000360c50  910f8268  add       x8, x19, #0x3e0
   7000360c54  b0018734  adrp      x20, #0x7003445000
   7000360c58  9120a294  add       x20, x20, #0x828
@@ -71,7 +71,7 @@ L_7000360b70:
   7000360c80  f902067f  str       xzr, [x19, #0x408]
   7000360c84  f901fe68  str       x8, [x19, #0x3f8]
   7000360c88  f9020a76  str       x22, [x19, #0x410]
-  7000360c8c  94934d79  bl        #0x7002834270  // call main+0x2834270 plt:_ZNSt3__115recursive_mutexC1Ev
+  7000360c8c  94934d79  bl        #0x7002834270  // call main+0x2834270 plt:std::__1::recursive_mutex::recursive_mutex
   7000360c90  91108268  add       x8, x19, #0x420
   7000360c94  91116260  add       x0, x19, #0x458
   7000360c98  f9021674  str       x20, [x19, #0x428]
@@ -82,7 +82,7 @@ L_7000360b70:
   7000360cac  f902267f  str       xzr, [x19, #0x448]
   7000360cb0  f9021e68  str       x8, [x19, #0x438]
   7000360cb4  f9022a76  str       x22, [x19, #0x450]
-  7000360cb8  94934d6e  bl        #0x7002834270  // call main+0x2834270 plt:_ZNSt3__115recursive_mutexC1Ev
+  7000360cb8  94934d6e  bl        #0x7002834270  // call main+0x2834270 plt:std::__1::recursive_mutex::recursive_mutex
   7000360cbc  91118268  add       x8, x19, #0x460
   7000360cc0  91126260  add       x0, x19, #0x498
   7000360cc4  f9023674  str       x20, [x19, #0x468]
@@ -93,7 +93,7 @@ L_7000360b70:
   7000360cd8  f902467f  str       xzr, [x19, #0x488]
   7000360cdc  f9023e68  str       x8, [x19, #0x478]
   7000360ce0  f9024a76  str       x22, [x19, #0x490]
-  7000360ce4  94934d63  bl        #0x7002834270  // call main+0x2834270 plt:_ZNSt3__115recursive_mutexC1Ev
+  7000360ce4  94934d63  bl        #0x7002834270  // call main+0x2834270 plt:std::__1::recursive_mutex::recursive_mutex
   7000360ce8  91128268  add       x8, x19, #0x4a0
   7000360cec  91136260  add       x0, x19, #0x4d8
   7000360cf0  f9025674  str       x20, [x19, #0x4a8]
@@ -104,7 +104,7 @@ L_7000360b70:
   7000360d04  f902667f  str       xzr, [x19, #0x4c8]
   7000360d08  f9025e68  str       x8, [x19, #0x4b8]
   7000360d0c  f9026a76  str       x22, [x19, #0x4d0]
-  7000360d10  94934d58  bl        #0x7002834270  // call main+0x2834270 plt:_ZNSt3__115recursive_mutexC1Ev
+  7000360d10  94934d58  bl        #0x7002834270  // call main+0x2834270 plt:std::__1::recursive_mutex::recursive_mutex
   7000360d14  91139268  add       x8, x19, #0x4e4
   7000360d18  52800020  mov       w0, #1
   7000360d1c  3913827f  strb      wzr, [x19, #0x4e0]
@@ -112,13 +112,13 @@ L_7000360b70:
   7000360d24  91139668  add       x8, x19, #0x4e5
   7000360d28  b900011f  str       wzr, [x8]
   7000360d2c  b904ea7f  str       wzr, [x19, #0x4e8]
-  7000360d30  949351e4  bl        #0x70028354c0  // call main+0x28354c0 plt:_ZN2nn2oe44SetPerformanceModeChangedNotificationEnabledEb
+  7000360d30  949351e4  bl        #0x70028354c0  // call main+0x28354c0 plt:nn::oe::SetPerformanceModeChangedNotificationEnabled
   7000360d34  52800020  mov       w0, #1
-  7000360d38  949351e6  bl        #0x70028354d0  // call main+0x28354d0 plt:_ZN2nn2oe42SetOperationModeChangedNotificationEnabledEb
+  7000360d38  949351e6  bl        #0x70028354d0  // call main+0x28354d0 plt:nn::oe::SetOperationModeChangedNotificationEnabled
   7000360d3c  52800020  mov       w0, #1
-  7000360d40  949351e8  bl        #0x70028354e0  // call main+0x28354e0 plt:_ZN2nn2oe28SetResumeNotificationEnabledEb
+  7000360d40  949351e8  bl        #0x70028354e0  // call main+0x28354e0 plt:nn::oe::SetResumeNotificationEnabled
   7000360d44  52800400  mov       w0, #0x20
-  7000360d48  94934c5a  bl        #0x7002833eb0  // call main+0x2833eb0 plt:_Znwm
+  7000360d48  94934c5a  bl        #0x7002833eb0  // call main+0x2833eb0 plt:operator new
   7000360d4c  52a00028  mov       w8, #0x10000
   7000360d50  52800049  mov       w9, #2
   7000360d54  390083e9  strb      w9, [sp, #0x20]
@@ -133,7 +133,7 @@ L_7000360b70:
   7000360d78  a9007c08  stp       x8, xzr, [x0]
   7000360d7c  a901241f  stp       xzr, x9, [x0, #0x10]
   7000360d80  52800800  mov       w0, #0x40
-  7000360d84  94934c4b  bl        #0x7002833eb0  // call main+0x2833eb0 plt:_Znwm
+  7000360d84  94934c4b  bl        #0x7002833eb0  // call main+0x2833eb0 plt:operator new
   7000360d88  d00186a8  adrp      x8, #0x7003436000
   7000360d8c  91204108  add       x8, x8, #0x810
   7000360d90  f9000813  str       x19, [x0, #0x10]
@@ -143,11 +143,11 @@ L_7000360b70:
   7000360da0  a9002408  stp       x8, x9, [x0]
   7000360da4  9100c000  add       x0, x0, #0x30
   7000360da8  f90012b5  str       x21, [x21, #0x20]
-  7000360dac  94934cc9  bl        #0x70028340d0  // call main+0x28340d0 plt:_ZNSt3__17promiseIvEC1Ev
+  7000360dac  94934cc9  bl        #0x70028340d0  // call main+0x28340d0 plt:std::__1::promise<void>::promise
   7000360db0  910043e1  add       x1, sp, #0x10
   7000360db4  aa1403e0  mov       x0, x20
   7000360db8  aa1503e2  mov       x2, x21
-  7000360dbc  97ffe097  bl        #0x7000359018  // call main+0x359018
+  7000360dbc  97ffe097  bl        #0x7000359018  // call main+0x359018 create_and_start_thread
   7000360dc0  f9401660  ldr       x0, [x19, #0x28]
   7000360dc4  f9001674  str       x20, [x19, #0x28]
   7000360dc8  b4000080  cbz       x0, #0x7000360dd8  // conditional L_7000360dd8
@@ -155,42 +155,42 @@ L_7000360b70:
   7000360dd0  f9400508  ldr       x8, [x8, #8]
   7000360dd4  d63f0100  blr       x8  // call-register
 L_7000360dd8:
-  7000360dd8  949351c6  bl        #0x70028354f0  // call main+0x28354f0 plt:_ZN2nn2oe31EnterExitRequestHandlingSectionEv
+  7000360dd8  949351c6  bl        #0x70028354f0  // call main+0x28354f0 plt:nn::oe::EnterExitRequestHandlingSection
   7000360ddc  d0018b48  adrp      x8, #0x70034ca000
   7000360de0  39138276  strb      w22, [x19, #0x4e0]
   7000360de4  f9467914  ldr       x20, [x8, #0xcf0]
   7000360de8  f9067913  str       x19, [x8, #0xcf0]
   7000360dec  b40000b4  cbz       x20, #0x7000360e00  // conditional L_7000360e00
   7000360df0  aa1403e0  mov       x0, x20
-  7000360df4  948f99ac  bl        #0x70027474a4  // call main+0x27474a4
+  7000360df4  948f99ac  bl        #0x70027474a4  // call main+0x27474a4 stop_notification_worker
   7000360df8  aa1403e0  mov       x0, x20
-  7000360dfc  94934c09  bl        #0x7002833e20  // call main+0x2833e20 plt:_ZdlPv
+  7000360dfc  94934c09  bl        #0x7002833e20  // call main+0x2833e20 plt:operator delete
 L_7000360e00:
   7000360e00  90018940  adrp      x0, #0x7003488000
   7000360e04  91250000  add       x0, x0, #0x940
   7000360e08  52a0a001  mov       w1, #0x5000000
   7000360e0c  52820002  mov       w2, #0x1000
-  7000360e10  94934c40  bl        #0x7002833f10  // call main+0x2833f10 plt:_ZN2nn3mem17StandardAllocator8AllocateEmm
+  7000360e10  94934c40  bl        #0x7002833f10  // call main+0x2833f10 plt:nn::mem::StandardAllocator::Allocate
   7000360e14  aa0003f4  mov       x20, x0
   7000360e18  d00188e0  adrp      x0, #0x700347e000
   7000360e1c  91170000  add       x0, x0, #0x5c0
-  7000360e20  94934c68  bl        #0x7002833fc0  // call main+0x2833fc0 plt:_ZNSt3__15mutex4lockEv
+  7000360e20  94934c68  bl        #0x7002833fc0  // call main+0x2833fc0 plt:std::__1::mutex::lock
   7000360e24  d0018b55  adrp      x21, #0x70034ca000
   7000360e28  f946fab3  ldr       x19, [x21, #0xdf0]
   7000360e2c  b50003b3  cbnz      x19, #0x7000360ea0  // conditional L_7000360ea0
   7000360e30  52801c00  mov       w0, #0xe0
-  7000360e34  94934c1f  bl        #0x7002833eb0  // call main+0x2833eb0 plt:_Znwm
+  7000360e34  94934c1f  bl        #0x7002833eb0  // call main+0x2833eb0 plt:operator new
   7000360e38  d00186b6  adrp      x22, #0x7003436000
   7000360e3c  9134e2d6  add       x22, x22, #0xd38
   7000360e40  f9000416  str       x22, [x0, #8]
   7000360e44  aa0003f3  mov       x19, x0
   7000360e48  91004000  add       x0, x0, #0x10
-  7000360e4c  94934c49  bl        #0x7002833f70  // call main+0x2833f70 plt:_ZN2nn3mem17StandardAllocatorC1Ev
+  7000360e4c  94934c49  bl        #0x7002833f70  // call main+0x2833f70 plt:nn::mem::StandardAllocator::StandardAllocator
   7000360e50  9101e260  add       x0, x19, #0x78
   7000360e54  7900d27f  strh      wzr, [x19, #0x68]
   7000360e58  f9003a76  str       x22, [x19, #0x70]
   7000360e5c  a905fe7f  stp       xzr, xzr, [x19, #0x58]
-  7000360e60  94934c44  bl        #0x7002833f70  // call main+0x2833f70 plt:_ZN2nn3mem17StandardAllocatorC1Ev
+  7000360e60  94934c44  bl        #0x7002833f70  // call main+0x2833f70 plt:nn::mem::StandardAllocator::StandardAllocator
   7000360e64  f946faa0  ldr       x0, [x21, #0xdf0]
   7000360e68  7901a27f  strh      wzr, [x19, #0xd0]
   7000360e6c  f9006e7f  str       xzr, [x19, #0xd8]
@@ -210,7 +210,7 @@ L_7000360e90:
 L_7000360ea0:
   7000360ea0  d00188e0  adrp      x0, #0x700347e000
   7000360ea4  91170000  add       x0, x0, #0x5c0
-  7000360ea8  94934c4a  bl        #0x7002833fd0  // call main+0x2833fd0 plt:_ZNSt3__15mutex6unlockEv
+  7000360ea8  94934c4a  bl        #0x7002833fd0  // call main+0x2833fd0 plt:std::__1::mutex::unlock
   7000360eac  f9406e68  ldr       x8, [x19, #0xd8]
   7000360eb0  b5000868  cbnz      x8, #0x7000360fbc  // conditional L_7000360fbc
   7000360eb4  52a0a008  mov       w8, #0x5000000
@@ -230,7 +230,7 @@ L_7000360ed4:
   7000360ee8  91004260  add       x0, x19, #0x10
   7000360eec  52a08002  mov       w2, #0x4000000
   7000360ef0  a905a261  stp       x1, x8, [x19, #0x58]
-  7000360ef4  94935127  bl        #0x7002835390  // call main+0x2835390 plt:_ZN2nn3mem17StandardAllocator10InitializeEPvm
+  7000360ef4  94935127  bl        #0x7002835390  // call main+0x2835390 plt:nn::mem::StandardAllocator::Initialize
   7000360ef8  d503201f  nop
   7000360efc  d503201f  nop
 L_7000360f00:
@@ -242,7 +242,7 @@ L_7000360f00:
   7000360f14  9101e260  add       x0, x19, #0x78
   7000360f18  52a01002  mov       w2, #0x800000
   7000360f1c  a90c2261  stp       x1, x8, [x19, #0xc0]
-  7000360f20  9493511c  bl        #0x7002835390  // call main+0x2835390 plt:_ZN2nn3mem17StandardAllocator10InitializeEPvm
+  7000360f20  9493511c  bl        #0x7002835390  // call main+0x2835390 plt:nn::mem::StandardAllocator::Initialize
   7000360f24  b0011fc0  adrp      x0, #0x7002759000
   7000360f28  9112c000  add       x0, x0, #0x4b0
   7000360f2c  b0011fc1  adrp      x1, #0x7002759000
@@ -250,7 +250,7 @@ L_7000360f00:
   7000360f34  b0011fc2  adrp      x2, #0x7002759000
   7000360f38  911ac042  add       x2, x2, #0x6b0
   7000360f3c  aa1f03e3  mov       x3, xzr
-  7000360f40  94935188  bl        #0x7002835560  // call main+0x2835560 plt:_ZN2nv20SetGraphicsAllocatorEPFPvmmS0_EPFvS0_S0_EPFS0_S0_mS0_ES0_
+  7000360f40  94935188  bl        #0x7002835560  // call main+0x2835560 plt:nv::SetGraphicsAllocator
   7000360f44  b0011fc0  adrp      x0, #0x7002759000
   7000360f48  911e0000  add       x0, x0, #0x780
   7000360f4c  b0011fc1  adrp      x1, #0x7002759000
@@ -258,14 +258,14 @@ L_7000360f00:
   7000360f54  b0011fc2  adrp      x2, #0x7002759000
   7000360f58  9124c042  add       x2, x2, #0x930
   7000360f5c  aa1f03e3  mov       x3, xzr
-  7000360f60  94935184  bl        #0x7002835570  // call main+0x2835570 plt:_ZN2nv28SetGraphicsDevtoolsAllocatorEPFPvmmS0_EPFvS0_S0_EPFS0_S0_mS0_ES0_
+  7000360f60  94935184  bl        #0x7002835570  // call main+0x2835570 plt:nv::SetGraphicsDevtoolsAllocator
 L_7000360f64:
   7000360f64  c85ffea0  ldaxr     x0, [x21]
   7000360f68  91600008  add       x8, x0, #0x800, lsl #12
   7000360f6c  c809fea8  stlxr     w9, x8, [x21]
   7000360f70  35ffffa9  cbnz      w9, #0x7000360f64  // conditional L_7000360f64
   7000360f74  52a01001  mov       w1, #0x800000
-  7000360f78  94935182  bl        #0x7002835580  // call main+0x2835580 plt:_ZN2nv18InitializeGraphicsEPvm
+  7000360f78  94935182  bl        #0x7002835580  // call main+0x2835580 plt:nv::InitializeGraphics
   7000360f7c  f94013f3  ldr       x19, [sp, #0x20]
   7000360f80  b40001f3  cbz       x19, #0x7000360fbc  // conditional L_7000360fbc
   7000360f84  91002268  add       x8, x19, #8
@@ -282,7 +282,7 @@ L_7000360f90:
   7000360fac  f9400908  ldr       x8, [x8, #0x10]
   7000360fb0  d63f0100  blr       x8  // call-register
   7000360fb4  aa1303e0  mov       x0, x19
-  7000360fb8  94934ba6  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  7000360fb8  94934ba6  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
 L_7000360fbc:
   7000360fbc  2f00e408  movi      d8, #0000000000000000
   7000360fc0  b2687ff7  mov       x23, #0xffffffff000000
@@ -303,9 +303,9 @@ L_7000360fbc:
   7000360ffc  d503201f  .word     0xd503201f  // outside recovered control flow
 L_7000361000:
   7000361000  aa1603e0  mov       x0, x22
-  7000361004  94934b87  bl        #0x7002833e20  // call main+0x2833e20 plt:_ZdlPv
+  7000361004  94934b87  bl        #0x7002833e20  // call main+0x2833e20 plt:operator delete
 L_7000361008:
-  7000361008  94934ba6  bl        #0x7002833ea0  // call main+0x2833ea0 plt:_ZN2nn4time8FinalizeEv
+  7000361008  94934ba6  bl        #0x7002833ea0  // call main+0x2833ea0 plt:nn::time::Finalize
   700036100c  b90013e0  str       w0, [sp, #0x10]
   7000361010  3500e300  cbnz      w0, #0x7000362c70  // conditional L_7000362c70
 L_7000361014:
@@ -314,11 +314,11 @@ L_7000361014:
   700036101c  08dffd08  ldarb     w8, [x8]
   7000361020  3600cd88  tbz       w8, #0, #0x70003629d0  // conditional L_70003629d0
 L_7000361024:
-  7000361024  97ff654f  bl        #0x700033a560  // call main+0x33a560
+  7000361024  97ff654f  bl        #0x700033a560  // call main+0x33a560 initialize_game_subsystems
   7000361028  f946eb96  ldr       x22, [x28, #0xdd0]
   700036102c  b5000416  cbnz      x22, #0x70003610ac  // conditional L_70003610ac
   7000361030  52801a00  mov       w0, #0xd0
-  7000361034  94934b9f  bl        #0x7002833eb0  // call main+0x2833eb0 plt:_Znwm
+  7000361034  94934b9f  bl        #0x7002833eb0  // call main+0x2833eb0 plt:operator new
   7000361038  aa0003f6  mov       x22, x0
   700036103c  a9007c1f  stp       xzr, xzr, [x0]
   7000361040  b00186a8  adrp      x8, #0x7003436000
@@ -328,7 +328,7 @@ L_7000361024:
   7000361050  a9037c1f  stp       xzr, xzr, [x0, #0x30]
   7000361054  91014000  add       x0, x0, #0x50
   7000361058  a90422df  stp       xzr, x8, [x22, #0x40]
-  700036105c  94934bc5  bl        #0x7002833f70  // call main+0x2833f70 plt:_ZN2nn3mem17StandardAllocatorC1Ev
+  700036105c  94934bc5  bl        #0x7002833f70  // call main+0x2833f70 plt:nn::mem::StandardAllocator::StandardAllocator
   7000361060  f946eb80  ldr       x0, [x28, #0xdd0]
   7000361064  790152df  strh      wzr, [x22, #0xa8]
   7000361068  3902c2d5  strb      w21, [x22, #0xb0]
@@ -362,9 +362,9 @@ L_70003610ac:
   70003610d0  528a0b09  mov       w9, #0x5058
   70003610d4  8b090101  add       x1, x8, x9
   70003610d8  aa1603e0  mov       x0, x22
-  70003610dc  97ff2e56  bl        #0x700032ca34  // call main+0x32ca34
+  70003610dc  97ff2e56  bl        #0x700032ca34  // call main+0x32ca34 indirect_call_32ca34
   70003610e0  aa1603e0  mov       x0, x22
-  70003610e4  97ff2e4f  bl        #0x700032ca20  // call main+0x32ca20
+  70003610e4  97ff2e4f  bl        #0x700032ca20  // call main+0x32ca20 dispatch_global_callback_with_field_8
 L_70003610e8:
   70003610e8  b900067f  str       wzr, [x19, #4]
   70003610ec  90018af3  adrp      x19, #0x70034bd000
@@ -374,7 +374,7 @@ L_70003610e8:
   70003610fc  34000328  cbz       w8, #0x7000361160  // conditional L_7000361160
 L_7000361100:
   7000361100  aa1903e0  mov       x0, x25
-  7000361104  97ffd7db  bl        #0x7000357070  // call main+0x357070
+  7000361104  97ffd7db  bl        #0x7000357070  // call main+0x357070 queue_work_and_wait
   7000361108  f9446ec8  ldr       x8, [x22, #0x8d8]
   700036110c  b4000088  cbz       x8, #0x700036111c  // conditional L_700036111c
   7000361110  f940c108  ldr       x8, [x8, #0x180]
@@ -402,7 +402,7 @@ L_700036114c:
   700036115c  35fffd28  cbnz      w8, #0x7000361100  // conditional L_7000361100
 L_7000361160:
   7000361160  aa1903e0  mov       x0, x25
-  7000361164  97ffd7c3  bl        #0x7000357070  // call main+0x357070
+  7000361164  97ffd7c3  bl        #0x7000357070  // call main+0x357070 queue_work_and_wait
   7000361168  f9446ec8  ldr       x8, [x22, #0x8d8]
   700036116c  b4000088  cbz       x8, #0x700036117c  // conditional L_700036117c
   7000361170  f940c108  ldr       x8, [x8, #0x180]
@@ -493,7 +493,7 @@ L_70003612a8:
   70003612ac  f940e900  ldr       x0, [x8, #0x1d0]
   70003612b0  b5000120  cbnz      x0, #0x70003612d4  // conditional L_70003612d4
   70003612b4  52800300  mov       w0, #0x18
-  70003612b8  94934afe  bl        #0x7002833eb0  // call main+0x2833eb0 plt:_Znwm
+  70003612b8  94934afe  bl        #0x7002833eb0  // call main+0x2833eb0 plt:operator new
   70003612bc  f0018308  adrp      x8, #0x70033c4000
   70003612c0  91112108  add       x8, x8, #0x448
   70003612c4  f900081f  str       xzr, [x0, #0x10]
@@ -516,7 +516,7 @@ L_70003612e4:
   7000361300  f9400908  ldr       x8, [x8, #0x10]
   7000361304  d63f0100  blr       x8  // call-register
   7000361308  aa1603e0  mov       x0, x22
-  700036130c  94934ad1  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  700036130c  94934ad1  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
 L_7000361310:
   7000361310  90018ac8  adrp      x8, #0x70034b9000
   7000361314  f9410900  ldr       x0, [x8, #0x210]
@@ -537,7 +537,7 @@ L_7000361310:
 L_7000361350:
   7000361350  f9400728  ldr       x8, [x25, #8]
   7000361354  91004100  add       x0, x8, #0x10
-  7000361358  94236a92  bl        #0x7000c3bda0  // call main+0xc3bda0
+  7000361358  94236a92  bl        #0x7000c3bda0  // call main+0xc3bda0 indirect_call_c3bda0
   700036135c  f9400728  ldr       x8, [x25, #8]
   7000361360  12800009  mov       w9, #-1
   7000361364  b9001109  str       w9, [x8, #0x10]
@@ -655,7 +655,7 @@ L_70003614d0:
   70003614ec  f9400908  ldr       x8, [x8, #0x10]
   70003614f0  d63f0100  blr       x8  // call-register
   70003614f4  aa1903e0  mov       x0, x25
-  70003614f8  94934a56  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  70003614f8  94934a56  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
   70003614fc  14000009  b         #0x7000361520  // jump L_7000361520
 L_7000361500:
   7000361500  f9400328  ldr       x8, [x25]
@@ -663,12 +663,12 @@ L_7000361500:
   7000361508  f9400908  ldr       x8, [x8, #0x10]
   700036150c  d63f0100  blr       x8  // call-register
   7000361510  aa1903e0  mov       x0, x25
-  7000361514  94934a4f  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  7000361514  94934a4f  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
   7000361518  f94006d9  ldr       x25, [x22, #8]
   700036151c  b5fffd99  cbnz      x25, #0x70003614cc  // conditional L_70003614cc
 L_7000361520:
   7000361520  aa1603e0  mov       x0, x22
-  7000361524  94934a3f  bl        #0x7002833e20  // call main+0x2833e20 plt:_ZdlPv
+  7000361524  94934a3f  bl        #0x7002833e20  // call main+0x2833e20 plt:operator delete
 L_7000361528:
   7000361528  90018aa8  adrp      x8, #0x70034b5000
   700036152c  f9464d16  ldr       x22, [x8, #0xc98]
@@ -860,7 +860,7 @@ L_70003617c0:
   70003617cc  f9432900  ldr       x0, [x8, #0x650]
   70003617d0  f903291f  str       xzr, [x8, #0x650]
   70003617d4  b4000040  cbz       x0, #0x70003617dc  // conditional L_70003617dc
-  70003617d8  94934992  bl        #0x7002833e20  // call main+0x2833e20 plt:_ZdlPv
+  70003617d8  94934992  bl        #0x7002833e20  // call main+0x2833e20 plt:operator delete
 L_70003617dc:
   70003617dc  f0018a08  adrp      x8, #0x70034a4000
   70003617e0  f944f116  ldr       x22, [x8, #0x9e0]
@@ -904,7 +904,7 @@ L_7000361830:
 L_7000361870:
   7000361870  f94006c8  ldr       x8, [x22, #8]
   7000361874  91006100  add       x0, x8, #0x18
-  7000361878  9423694a  bl        #0x7000c3bda0  // call main+0xc3bda0
+  7000361878  9423694a  bl        #0x7000c3bda0  // call main+0xc3bda0 indirect_call_c3bda0
   700036187c  f94006c8  ldr       x8, [x22, #8]
   7000361880  12800009  mov       w9, #-1
   7000361884  b9001909  str       w9, [x8, #0x18]
@@ -1038,7 +1038,7 @@ L_7000361a34:
   7000361a50  f9400908  ldr       x8, [x8, #0x10]
   7000361a54  d63f0100  blr       x8  // call-register
   7000361a58  aa1603e0  mov       x0, x22
-  7000361a5c  949348fd  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  7000361a5c  949348fd  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
 L_7000361a60:
   7000361a60  90018ae8  adrp      x8, #0x70034bd000
   7000361a64  91232108  add       x8, x8, #0x8c8
@@ -1059,7 +1059,7 @@ L_7000361a80:
   7000361a9c  f9400908  ldr       x8, [x8, #0x10]
   7000361aa0  d63f0100  blr       x8  // call-register
   7000361aa4  aa1603e0  mov       x0, x22
-  7000361aa8  949348ea  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  7000361aa8  949348ea  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
 L_7000361aac:
   7000361aac  90018ae8  adrp      x8, #0x70034bd000
   7000361ab0  9122e108  add       x8, x8, #0x8b8
@@ -1078,18 +1078,18 @@ L_7000361ac4:
   7000361ae0  f9400908  ldr       x8, [x8, #0x10]
   7000361ae4  d63f0100  blr       x8  // call-register
   7000361ae8  aa1603e0  mov       x0, x22
-  7000361aec  949348d9  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  7000361aec  949348d9  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
 L_7000361af0:
   7000361af0  b0018a48  adrp      x8, #0x70034aa000
   7000361af4  f942b916  ldr       x22, [x8, #0x570]
   7000361af8  f902b91f  str       xzr, [x8, #0x570]
   7000361afc  b40000b6  cbz       x22, #0x7000361b10  // conditional L_7000361b10
   7000361b00  aa1603e0  mov       x0, x22
-  7000361b04  9453fa27  bl        #0x70018603a0  // call main+0x18603a0
+  7000361b04  9453fa27  bl        #0x70018603a0  // call main+0x18603a0 indirect_call_18603a0
   7000361b08  aa1603e0  mov       x0, x22
-  7000361b0c  949348c5  bl        #0x7002833e20  // call main+0x2833e20 plt:_ZdlPv
+  7000361b0c  949348c5  bl        #0x7002833e20  // call main+0x2833e20 plt:operator delete
 L_7000361b10:
-  7000361b10  97ff8f68  bl        #0x70003458b0  // call main+0x3458b0
+  7000361b10  97ff8f68  bl        #0x70003458b0  // call main+0x3458b0 multi_call_3458b0
   7000361b14  90018a48  adrp      x8, #0x70034a9000
   7000361b18  91022108  add       x8, x8, #0x88
   7000361b1c  08dffd08  ldarb     w8, [x8]
@@ -1100,9 +1100,9 @@ L_7000361b24:
   7000361b2c  f900411f  str       xzr, [x8, #0x80]
   7000361b30  b40000b6  cbz       x22, #0x7000361b44  // conditional L_7000361b44
   7000361b34  aa1603e0  mov       x0, x22
-  7000361b38  948e9796  bl        #0x7002707990  // call main+0x2707990
+  7000361b38  948e9796  bl        #0x7002707990  // call main+0x2707990 wake_and_dispose_worker
   7000361b3c  aa1603e0  mov       x0, x22
-  7000361b40  949348b8  bl        #0x7002833e20  // call main+0x2833e20 plt:_ZdlPv
+  7000361b40  949348b8  bl        #0x7002833e20  // call main+0x2833e20 plt:operator delete
 L_7000361b44:
   7000361b44  90018b88  adrp      x8, #0x70034d1000
   7000361b48  f943cd08  ldr       x8, [x8, #0x798]
@@ -1111,11 +1111,11 @@ L_7000361b44:
   7000361b54  f0012f21  adrp      x1, #0x7002948000
   7000361b58  910b7021  add       x1, x1, #0x2dc
   7000361b5c  aa1603e0  mov       x0, x22
-  7000361b60  948f7450  bl        #0x700273eca0  // call main+0x273eca0
+  7000361b60  948f7450  bl        #0x700273eca0  // call main+0x273eca0 indirect_call_273eca0
   7000361b64  aa1603e0  mov       x0, x22
   7000361b68  f0012f21  adrp      x1, #0x7002948000
   7000361b6c  910b3021  add       x1, x1, #0x2cc
-  7000361b70  948f744c  bl        #0x700273eca0  // call main+0x273eca0
+  7000361b70  948f744c  bl        #0x700273eca0  // call main+0x273eca0 indirect_call_273eca0
   7000361b74  90018b88  adrp      x8, #0x70034d1000
   7000361b78  f903cd1f  str       xzr, [x8, #0x798]
 L_7000361b7c:
@@ -1151,7 +1151,7 @@ L_7000361bd0:
 L_7000361be8:
   7000361be8  f0018ac0  adrp      x0, #0x70034bc000
   7000361bec  91344000  add       x0, x0, #0xd10
-  7000361bf0  940ac2ac  bl        #0x70006126a0  // call main+0x6126a0
+  7000361bf0  940ac2ac  bl        #0x70006126a0  // call main+0x6126a0 indirect_call_6126a0
   7000361bf4  f0018b28  adrp      x8, #0x70034c8000
   7000361bf8  913d8108  add       x8, x8, #0xf60
   7000361bfc  08dffd08  ldarb     w8, [x8]
@@ -1164,7 +1164,7 @@ L_7000361c04:
   7000361c14  f946eb96  ldr       x22, [x28, #0xdd0]
   7000361c18  b5000456  cbnz      x22, #0x7000361ca0  // conditional L_7000361ca0
   7000361c1c  52801a00  mov       w0, #0xd0
-  7000361c20  949348a4  bl        #0x7002833eb0  // call main+0x2833eb0 plt:_Znwm
+  7000361c20  949348a4  bl        #0x7002833eb0  // call main+0x2833eb0 plt:operator new
   7000361c24  aa0003f6  mov       x22, x0
   7000361c28  a9007c1f  stp       xzr, xzr, [x0]
   7000361c2c  b00186a8  adrp      x8, #0x7003436000
@@ -1174,7 +1174,7 @@ L_7000361c04:
   7000361c3c  a9037c1f  stp       xzr, xzr, [x0, #0x30]
   7000361c40  91014000  add       x0, x0, #0x50
   7000361c44  a90422df  stp       xzr, x8, [x22, #0x40]
-  7000361c48  949348ca  bl        #0x7002833f70  // call main+0x2833f70 plt:_ZN2nn3mem17StandardAllocatorC1Ev
+  7000361c48  949348ca  bl        #0x7002833f70  // call main+0x2833f70 plt:nn::mem::StandardAllocator::StandardAllocator
   7000361c4c  f946eb80  ldr       x0, [x28, #0xdd0]
   7000361c50  790152df  strh      wzr, [x22, #0xa8]
   7000361c54  3902c2d5  strb      w21, [x22, #0xb0]
@@ -1199,7 +1199,7 @@ L_7000361c88:
   7000361c9c  f906ed28  str       x8, [x9, #0xdd8]
 L_7000361ca0:
   7000361ca0  f94006c0  ldr       x0, [x22, #8]
-  7000361ca4  94903fdf  bl        #0x7002771c20  // call main+0x2771c20
+  7000361ca4  94903fdf  bl        #0x7002771c20  // call main+0x2771c20 indirect_call_2771c20
   7000361ca8  12800008  mov       w8, #-1
   7000361cac  b900ea68  str       w8, [x19, #0xe8]
   7000361cb0  14000002  b         #0x7000361cb8  // jump L_7000361cb8
@@ -1214,7 +1214,7 @@ L_7000361cb8:
   7000361ccc  912ec339  add       x25, x25, #0xbb0
   7000361cd0  b5000416  cbnz      x22, #0x7000361d50  // conditional L_7000361d50
   7000361cd4  52801a00  mov       w0, #0xd0
-  7000361cd8  94934876  bl        #0x7002833eb0  // call main+0x2833eb0 plt:_Znwm
+  7000361cd8  94934876  bl        #0x7002833eb0  // call main+0x2833eb0 plt:operator new
   7000361cdc  aa0003f6  mov       x22, x0
   7000361ce0  a9007c1f  stp       xzr, xzr, [x0]
   7000361ce4  b00186a8  adrp      x8, #0x7003436000
@@ -1224,7 +1224,7 @@ L_7000361cb8:
   7000361cf4  a9037c1f  stp       xzr, xzr, [x0, #0x30]
   7000361cf8  91014000  add       x0, x0, #0x50
   7000361cfc  a90422df  stp       xzr, x8, [x22, #0x40]
-  7000361d00  9493489c  bl        #0x7002833f70  // call main+0x2833f70 plt:_ZN2nn3mem17StandardAllocatorC1Ev
+  7000361d00  9493489c  bl        #0x7002833f70  // call main+0x2833f70 plt:nn::mem::StandardAllocator::StandardAllocator
   7000361d04  f946eb80  ldr       x0, [x28, #0xdd0]
   7000361d08  790152df  strh      wzr, [x22, #0xa8]
   7000361d0c  3902c2d5  strb      w21, [x22, #0xb0]
@@ -1258,7 +1258,7 @@ L_7000361d60:
   7000361d70  b0012681  adrp      x1, #0x7002832000
   7000361d74  9122d021  add       x1, x1, #0x8b4
   7000361d78  aa1503e2  mov       x2, x21
-  7000361d7c  97f4b0b7  bl        #0x700008e058  // call main+0x8e058
+  7000361d7c  97f4b0b7  bl        #0x700008e058  // call main+0x8e058 indirect_branch_8e058
   7000361d80  08dfff28  ldarb     w8, [x25]
   7000361d84  36006ee8  tbz       w8, #0, #0x7000362b60  // conditional L_7000362b60
 L_7000361d88:
@@ -1269,7 +1269,7 @@ L_7000361d88:
   7000361d98  90012682  adrp      x2, #0x7002831000
   7000361d9c  91151042  add       x2, x2, #0x544
   7000361da0  aa1503e3  mov       x3, x21
-  7000361da4  97f4af7f  bl        #0x700008dba0  // call main+0x8dba0
+  7000361da4  97f4af7f  bl        #0x700008dba0  // call main+0x8dba0 finalize_scalable_font_resources
   7000361da8  f9400676  ldr       x22, [x19, #8]
   7000361dac  d0018af5  adrp      x21, #0x70034bf000
   7000361db0  9102e2b5  add       x21, x21, #0xb8
@@ -1287,7 +1287,7 @@ L_7000361dc0:
   7000361ddc  f9400908  ldr       x8, [x8, #0x10]
   7000361de0  d63f0100  blr       x8  // call-register
   7000361de4  aa1603e0  mov       x0, x22
-  7000361de8  9493481a  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  7000361de8  9493481a  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
 L_7000361dec:
   7000361dec  f94006b9  ldr       x25, [x21, #8]
   7000361df0  14000002  b         #0x7000361df8  // jump L_7000361df8
@@ -1298,7 +1298,7 @@ L_7000361df8:
   7000361dfc  54000a40  b.eq      #0x7000361f44  // conditional L_7000361f44
   7000361e00  b9401321  ldr       w1, [x25, #0x10]
   7000361e04  910043e0  add       x0, sp, #0x10
-  7000361e08  94489cfa  bl        #0x70015891f0  // call main+0x15891f0
+  7000361e08  94489cfa  bl        #0x70015891f0  // call main+0x15891f0 indirect_call_15891f0
   7000361e0c  a942dbe0  ldp       x0, x22, [sp, #0x28]
   7000361e10  b4000640  cbz       x0, #0x7000361ed8  // conditional L_7000361ed8
   7000361e14  b4000576  cbz       x22, #0x7000361ec0  // conditional L_7000361ec0
@@ -1309,7 +1309,7 @@ L_7000361e20:
   7000361e24  91000508  add       x8, x8, #1
   7000361e28  c8097e68  stxr      w9, x8, [x19]
   7000361e2c  35ffffa9  cbnz      w9, #0x7000361e20  // conditional L_7000361e20
-  7000361e30  948c7484  bl        #0x700267f040  // call main+0x267f040
+  7000361e30  948c7484  bl        #0x700267f040  // call main+0x267f040 indirect_call_267f040
 L_7000361e34:
   7000361e34  c85ffe68  ldaxr     x8, [x19]
   7000361e38  d1000509  sub       x9, x8, #1
@@ -1321,7 +1321,7 @@ L_7000361e34:
   7000361e50  f9400908  ldr       x8, [x8, #0x10]
   7000361e54  d63f0100  blr       x8  // call-register
   7000361e58  aa1603e0  mov       x0, x22
-  7000361e5c  949347fd  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  7000361e5c  949347fd  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
 L_7000361e60:
   7000361e60  a942dbe8  ldp       x8, x22, [sp, #0x28]
   7000361e64  a9005be8  stp       x8, x22, [sp]
@@ -1333,7 +1333,7 @@ L_7000361e70:
   7000361e78  c8097e68  stxr      w9, x8, [x19]
   7000361e7c  35ffffa9  cbnz      w9, #0x7000361e70  // conditional L_7000361e70
   7000361e80  910003e0  mov       x0, sp
-  7000361e84  948c751b  bl        #0x700267f2f0  // call main+0x267f2f0
+  7000361e84  948c751b  bl        #0x700267f2f0  // call main+0x267f2f0 indirect_call_267f2f0
   7000361e88  d503201f  nop
   7000361e8c  d503201f  nop
 L_7000361e90:
@@ -1347,15 +1347,15 @@ L_7000361e90:
   7000361eac  f9400908  ldr       x8, [x8, #0x10]
   7000361eb0  d63f0100  blr       x8  // call-register
   7000361eb4  aa1603e0  mov       x0, x22
-  7000361eb8  949347e6  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  7000361eb8  949347e6  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
   7000361ebc  14000006  b         #0x7000361ed4  // jump L_7000361ed4
 L_7000361ec0:
-  7000361ec0  948c7460  bl        #0x700267f040  // call main+0x267f040
+  7000361ec0  948c7460  bl        #0x700267f040  // call main+0x267f040 indirect_call_267f040
   7000361ec4  f94017e8  ldr       x8, [sp, #0x28]
   7000361ec8  a9005be8  stp       x8, x22, [sp]
 L_7000361ecc:
   7000361ecc  910003e0  mov       x0, sp
-  7000361ed0  948c7508  bl        #0x700267f2f0  // call main+0x267f2f0
+  7000361ed0  948c7508  bl        #0x700267f2f0  // call main+0x267f2f0 indirect_call_267f2f0
 L_7000361ed4:
   7000361ed4  f9401bf6  ldr       x22, [sp, #0x30]
 L_7000361ed8:
@@ -1376,7 +1376,7 @@ L_7000361f04:
   7000361f08  34fff768  cbz       w8, #0x7000361df4  // conditional L_7000361df4
 L_7000361f0c:
   7000361f0c  f9400fe0  ldr       x0, [sp, #0x18]
-  7000361f10  949348d4  bl        #0x7002834260  // call main+0x2834260 plt:_ZNSt3__115recursive_mutex6unlockEv
+  7000361f10  949348d4  bl        #0x7002834260  // call main+0x2834260 plt:std::__1::recursive_mutex::unlock
   7000361f14  17ffffb8  b         #0x7000361df4  // jump L_7000361df4
   7000361f18  d503201f  .word     0xd503201f  // outside recovered control flow
   7000361f1c  d503201f  .word     0xd503201f  // outside recovered control flow
@@ -1386,7 +1386,7 @@ L_7000361f20:
   7000361f28  f9400908  ldr       x8, [x8, #0x10]
   7000361f2c  d63f0100  blr       x8  // call-register
   7000361f30  aa1603e0  mov       x0, x22
-  7000361f34  949347c7  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  7000361f34  949347c7  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
   7000361f38  394083e8  ldrb      w8, [sp, #0x20]
   7000361f3c  35fffe88  cbnz      w8, #0x7000361f0c  // conditional L_7000361f0c
   7000361f40  17ffffad  b         #0x7000361df4  // jump L_7000361df4
@@ -1448,7 +1448,7 @@ L_7000361ff0:
   700036200c  f9400908  ldr       x8, [x8, #0x10]
   7000362010  d63f0100  blr       x8  // call-register
   7000362014  aa1603e0  mov       x0, x22
-  7000362018  9493478e  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  7000362018  9493478e  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
 L_700036201c:
   700036201c  f0018ac8  adrp      x8, #0x70034bd000
   7000362020  91250108  add       x8, x8, #0x940
@@ -1467,7 +1467,7 @@ L_7000362034:
   7000362050  f9400908  ldr       x8, [x8, #0x10]
   7000362054  d63f0100  blr       x8  // call-register
   7000362058  aa1603e0  mov       x0, x22
-  700036205c  9493477d  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  700036205c  9493477d  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
 L_7000362060:
   7000362060  f0018ac8  adrp      x8, #0x70034bd000
   7000362064  91262108  add       x8, x8, #0x988
@@ -1488,7 +1488,7 @@ L_7000362080:
   700036209c  f9400908  ldr       x8, [x8, #0x10]
   70003620a0  d63f0100  blr       x8  // call-register
   70003620a4  aa1603e0  mov       x0, x22
-  70003620a8  9493476a  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  70003620a8  9493476a  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
 L_70003620ac:
   70003620ac  f0018ad3  adrp      x19, #0x70034bd000
   70003620b0  91266273  add       x19, x19, #0x998
@@ -1516,11 +1516,11 @@ L_70003620e0:
   70003620fc  f9400908  ldr       x8, [x8, #0x10]
   7000362100  d63f0100  blr       x8  // call-register
   7000362104  aa1603e0  mov       x0, x22
-  7000362108  94934752  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  7000362108  94934752  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
   700036210c  17ffffed  b         #0x70003620c0  // jump L_70003620c0
 L_7000362110:
   7000362110  aa1603e0  mov       x0, x22
-  7000362114  94934743  bl        #0x7002833e20  // call main+0x2833e20 plt:_ZdlPv
+  7000362114  94934743  bl        #0x7002833e20  // call main+0x2833e20 plt:operator delete
   7000362118  eb15027f  cmp       x19, x21
   700036211c  aa1303f6  mov       x22, x19
   7000362120  54fff300  b.eq      #0x7000361f80  // conditional L_7000361f80
@@ -1540,7 +1540,7 @@ L_7000362134:
   7000362150  f9400908  ldr       x8, [x8, #0x10]
   7000362154  d63f0100  blr       x8  // call-register
   7000362158  aa1903e0  mov       x0, x25
-  700036215c  9493473d  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  700036215c  9493473d  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
   7000362160  17ffffec  b         #0x7000362110  // jump L_7000362110
 L_7000362164:
   7000362164  f0018ac8  adrp      x8, #0x70034bd000
@@ -1561,7 +1561,7 @@ L_7000362180:
   700036219c  f9400908  ldr       x8, [x8, #0x10]
   70003621a0  d63f0100  blr       x8  // call-register
   70003621a4  aa1603e0  mov       x0, x22
-  70003621a8  9493472a  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  70003621a8  9493472a  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
 L_70003621ac:
   70003621ac  f0018ac8  adrp      x8, #0x70034bd000
   70003621b0  91258108  add       x8, x8, #0x960
@@ -1580,7 +1580,7 @@ L_70003621c4:
   70003621e0  f9400908  ldr       x8, [x8, #0x10]
   70003621e4  d63f0100  blr       x8  // call-register
   70003621e8  aa1603e0  mov       x0, x22
-  70003621ec  94934719  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  70003621ec  94934719  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
 L_70003621f0:
   70003621f0  f0018ac8  adrp      x8, #0x70034bd000
   70003621f4  f945b519  ldr       x25, [x8, #0xb68]
@@ -1607,7 +1607,7 @@ L_7000362220:
   700036223c  f9400908  ldr       x8, [x8, #0x10]
   7000362240  d63f0100  blr       x8  // call-register
   7000362244  aa1603e0  mov       x0, x22
-  7000362248  94934702  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  7000362248  94934702  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
   700036224c  17ffffee  b         #0x7000362204  // jump L_7000362204
 L_7000362250:
   7000362250  f0018ac8  adrp      x8, #0x70034bd000
@@ -1621,7 +1621,7 @@ L_700036225c:
 L_700036226c:
   700036226c  90018b80  adrp      x0, #0x70034d2000
   7000362270  9112c000  add       x0, x0, #0x4b0
-  7000362274  94933bcb  bl        #0x70028311a0  // call main+0x28311a0
+  7000362274  94933bcb  bl        #0x70028311a0  // call main+0x28311a0 uses_nn_mem_28311a0
   7000362278  f0018ac8  adrp      x8, #0x70034bd000
   700036227c  aa1a03f7  mov       x23, x26
   7000362280  f9449100  ldr       x0, [x8, #0x920]
@@ -1629,7 +1629,7 @@ L_700036226c:
   7000362288  9117c339  add       x25, x25, #0x5f0
   700036228c  f904911f  str       xzr, [x8, #0x920]
   7000362290  b4000040  cbz       x0, #0x7000362298  // conditional L_7000362298
-  7000362294  9493475b  bl        #0x7002834000  // call main+0x2834000 plt:_ZdaPv
+  7000362294  9493475b  bl        #0x7002834000  // call main+0x2834000 plt:operator delete[]
 L_7000362298:
   7000362298  f0018ac8  adrp      x8, #0x70034bd000
   700036229c  aa1c03fa  mov       x26, x28
@@ -1638,7 +1638,7 @@ L_7000362298:
   70003622a8  f9420116  ldr       x22, [x8, #0x400]
   70003622ac  b5000276  cbnz      x22, #0x70003622f8  // conditional L_70003622f8
   70003622b0  52801400  mov       w0, #0xa0
-  70003622b4  949346ff  bl        #0x7002833eb0  // call main+0x2833eb0 plt:_Znwm
+  70003622b4  949346ff  bl        #0x7002833eb0  // call main+0x2833eb0 plt:operator new
   70003622b8  d0018ac8  adrp      x8, #0x70034bc000
   70003622bc  aa0003f6  mov       x22, x0
   70003622c0  f804401f  stur      xzr, [x0, #0x44]
@@ -1658,9 +1658,9 @@ L_7000362298:
 L_70003622f8:
   70003622f8  aa1603e0  mov       x0, x22
   70003622fc  f902011f  str       xzr, [x8, #0x400]
-  7000362300  948cfdec  bl        #0x70026a1ab0  // call main+0x26a1ab0
+  7000362300  948cfdec  bl        #0x70026a1ab0  // call main+0x26a1ab0 indirect_call_26a1ab0
   7000362304  aa1603e0  mov       x0, x22
-  7000362308  949346c6  bl        #0x7002833e20  // call main+0x2833e20 plt:_ZdlPv
+  7000362308  949346c6  bl        #0x7002833e20  // call main+0x2833e20 plt:operator delete
   700036230c  f0018aa8  adrp      x8, #0x70034b9000
   7000362310  aa1503fc  mov       x28, x21
   7000362314  f942c116  ldr       x22, [x8, #0x580]
@@ -1704,7 +1704,7 @@ L_7000362384:
   70003623a0  f9400908  ldr       x8, [x8, #0x10]
   70003623a4  d63f0100  blr       x8  // call-register
   70003623a8  aa1603e0  mov       x0, x22
-  70003623ac  949346a9  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  70003623ac  949346a9  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
 L_70003623b0:
   70003623b0  aa1f03f3  mov       x19, xzr
   70003623b4  14000006  b         #0x70003623cc  // jump L_70003623cc
@@ -1731,50 +1731,50 @@ L_70003623e0:
   70003623fc  f9400908  ldr       x8, [x8, #0x10]
   7000362400  d63f0100  blr       x8  // call-register
   7000362404  aa1603e0  mov       x0, x22
-  7000362408  94934692  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  7000362408  94934692  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
   700036240c  17ffffed  b         #0x70003623c0  // jump L_70003623c0
 L_7000362410:
   7000362410  90018b93  adrp      x19, #0x70034d2000
   7000362414  f9415e60  ldr       x0, [x19, #0x2b8]
-  7000362418  97fff70e  bl        #0x7000360050  // call main+0x360050
+  7000362418  97fff70e  bl        #0x7000360050  // call main+0x360050 release_reference_counted_members
   700036241c  f9415e76  ldr       x22, [x19, #0x2b8]
   7000362420  b4000116  cbz       x22, #0x7000362440  // conditional L_7000362440
   7000362424  aa1603e0  mov       x0, x22
   7000362428  f9015e7f  str       xzr, [x19, #0x2b8]
-  700036242c  9492dc85  bl        #0x7002819640  // call main+0x2819640
+  700036242c  9492dc85  bl        #0x7002819640  // call main+0x2819640 indirect_call_2819640
   7000362430  90018b80  adrp      x0, #0x70034d2000
   7000362434  910b2000  add       x0, x0, #0x2c8
   7000362438  aa1603e1  mov       x1, x22
-  700036243c  949346b9  bl        #0x7002833f20  // call main+0x2833f20 plt:_ZN2nn3mem17StandardAllocator4FreeEPv
+  700036243c  949346b9  bl        #0x7002833f20  // call main+0x2833f20 plt:nn::mem::StandardAllocator::Free
 L_7000362440:
   7000362440  90018b88  adrp      x8, #0x70034d2000
   7000362444  f9419516  ldr       x22, [x8, #0x328]
   7000362448  f901951f  str       xzr, [x8, #0x328]
   700036244c  b40000b6  cbz       x22, #0x7000362460  // conditional L_7000362460
   7000362450  aa1603e0  mov       x0, x22
-  7000362454  97ff3bbf  bl        #0x7000331350  // call main+0x331350
+  7000362454  97ff3bbf  bl        #0x7000331350  // call main+0x331350 signal_and_join_worker
   7000362458  aa1603e0  mov       x0, x22
-  700036245c  94934671  bl        #0x7002833e20  // call main+0x2833e20 plt:_ZdlPv
+  700036245c  94934671  bl        #0x7002833e20  // call main+0x2833e20 plt:operator delete
 L_7000362460:
   7000362460  90018b93  adrp      x19, #0x70034d2000
   7000362464  910b2273  add       x19, x19, #0x2c8
   7000362468  aa1303e0  mov       x0, x19
-  700036246c  94934bd5  bl        #0x70028353c0  // call main+0x28353c0 plt:_ZN2nn3mem17StandardAllocator8FinalizeEv
+  700036246c  94934bd5  bl        #0x70028353c0  // call main+0x28353c0 plt:nn::mem::StandardAllocator::Finalize
   7000362470  f0018ac8  adrp      x8, #0x70034bd000
   7000362474  3901227f  strb      wzr, [x19, #0x48]
   7000362478  f9445100  ldr       x0, [x8, #0x8a0]
   700036247c  f904511f  str       xzr, [x8, #0x8a0]
   7000362480  b4000040  cbz       x0, #0x7000362488  // conditional L_7000362488
-  7000362484  94934667  bl        #0x7002833e20  // call main+0x2833e20 plt:_ZdlPv
+  7000362484  94934667  bl        #0x7002833e20  // call main+0x2833e20 plt:operator delete
 L_7000362488:
   7000362488  b0018aa8  adrp      x8, #0x70034b7000
   700036248c  f947c116  ldr       x22, [x8, #0xf80]
   7000362490  f907c11f  str       xzr, [x8, #0xf80]
   7000362494  b40000b6  cbz       x22, #0x70003624a8  // conditional L_70003624a8
   7000362498  f94006c0  ldr       x0, [x22, #8]
-  700036249c  947fff6f  bl        #0x7002362258  // call main+0x2362258
+  700036249c  947fff6f  bl        #0x7002362258  // call main+0x2362258 delete_binary_tree
   70003624a0  aa1603e0  mov       x0, x22
-  70003624a4  9493465f  bl        #0x7002833e20  // call main+0x2833e20 plt:_ZdlPv
+  70003624a4  9493465f  bl        #0x7002833e20  // call main+0x2833e20 plt:operator delete
 L_70003624a8:
   70003624a8  b0018b48  adrp      x8, #0x70034cb000
   70003624ac  f9402116  ldr       x22, [x8, #0x40]
@@ -1822,7 +1822,7 @@ L_7000362500:
   700036254c  f946eb96  ldr       x22, [x28, #0xdd0]
   7000362550  b5000416  cbnz      x22, #0x70003625d0  // conditional L_70003625d0
   7000362554  52801a00  mov       w0, #0xd0
-  7000362558  94934656  bl        #0x7002833eb0  // call main+0x2833eb0 plt:_Znwm
+  7000362558  94934656  bl        #0x7002833eb0  // call main+0x2833eb0 plt:operator new
   700036255c  aa0003f6  mov       x22, x0
   7000362560  a9007c1f  stp       xzr, xzr, [x0]
   7000362564  900186a8  adrp      x8, #0x7003436000
@@ -1832,7 +1832,7 @@ L_7000362500:
   7000362574  a9037c1f  stp       xzr, xzr, [x0, #0x30]
   7000362578  91014000  add       x0, x0, #0x50
   700036257c  a90422df  stp       xzr, x8, [x22, #0x40]
-  7000362580  9493467c  bl        #0x7002833f70  // call main+0x2833f70 plt:_ZN2nn3mem17StandardAllocatorC1Ev
+  7000362580  9493467c  bl        #0x7002833f70  // call main+0x2833f70 plt:nn::mem::StandardAllocator::StandardAllocator
   7000362584  f946eb80  ldr       x0, [x28, #0xdd0]
   7000362588  790152df  strh      wzr, [x22, #0xa8]
   700036258c  3902c2d5  strb      w21, [x22, #0xb0]
@@ -1859,7 +1859,7 @@ L_70003625d0:
   70003625d8  910043e0  add       x0, sp, #0x10
   70003625dc  f9001bff  str       xzr, [sp, #0x30]
   70003625e0  8b090101  add       x1, x8, x9
-  70003625e4  97ffe40a  bl        #0x700035b60c  // call main+0x35b60c
+  70003625e4  97ffe40a  bl        #0x700035b60c  // call main+0x35b60c swap_callable_storage
   70003625e8  f9401be0  ldr       x0, [sp, #0x30]
   70003625ec  910043e8  add       x8, sp, #0x10
   70003625f0  eb08001f  cmp       x0, x8
@@ -1881,7 +1881,7 @@ L_7000362624:
   7000362624  f946eb96  ldr       x22, [x28, #0xdd0]
   7000362628  b5000416  cbnz      x22, #0x70003626a8  // conditional L_70003626a8
   700036262c  52801a00  mov       w0, #0xd0
-  7000362630  94934620  bl        #0x7002833eb0  // call main+0x2833eb0 plt:_Znwm
+  7000362630  94934620  bl        #0x7002833eb0  // call main+0x2833eb0 plt:operator new
   7000362634  aa0003f6  mov       x22, x0
   7000362638  a9007c1f  stp       xzr, xzr, [x0]
   700036263c  900186a8  adrp      x8, #0x7003436000
@@ -1891,7 +1891,7 @@ L_7000362624:
   700036264c  a9037c1f  stp       xzr, xzr, [x0, #0x30]
   7000362650  91014000  add       x0, x0, #0x50
   7000362654  a90422df  stp       xzr, x8, [x22, #0x40]
-  7000362658  94934646  bl        #0x7002833f70  // call main+0x2833f70 plt:_ZN2nn3mem17StandardAllocatorC1Ev
+  7000362658  94934646  bl        #0x7002833f70  // call main+0x2833f70 plt:nn::mem::StandardAllocator::StandardAllocator
   700036265c  f946eb80  ldr       x0, [x28, #0xdd0]
   7000362660  790152df  strh      wzr, [x22, #0xa8]
   7000362664  3902c2d5  strb      w21, [x22, #0xb0]
@@ -1917,7 +1917,7 @@ L_70003626a8:
   70003626ac  911cc273  add       x19, x19, #0x730
   70003626b0  f94006c0  ldr       x0, [x22, #8]
   70003626b4  b9406a61  ldr       w1, [x19, #0x68]
-  70003626b8  94903d5a  bl        #0x7002771c20  // call main+0x2771c20
+  70003626b8  94903d5a  bl        #0x7002771c20  // call main+0x2771c20 indirect_call_2771c20
   70003626bc  f9400676  ldr       x22, [x19, #8]
   70003626c0  b9006a7f  str       wzr, [x19, #0x68]
   70003626c4  a9007e7f  stp       xzr, xzr, [x19]
@@ -1935,7 +1935,7 @@ L_70003626d4:
   70003626f0  f9400908  ldr       x8, [x8, #0x10]
   70003626f4  d63f0100  blr       x8  // call-register
   70003626f8  aa1603e0  mov       x0, x22
-  70003626fc  949345d5  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  70003626fc  949345d5  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
 L_7000362700:
   7000362700  f0018ac8  adrp      x8, #0x70034bd000
   7000362704  911d4108  add       x8, x8, #0x750
@@ -1956,7 +1956,7 @@ L_7000362720:
   700036273c  f9400908  ldr       x8, [x8, #0x10]
   7000362740  d63f0100  blr       x8  // call-register
   7000362744  aa1603e0  mov       x0, x22
-  7000362748  949345c2  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  7000362748  949345c2  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
 L_700036274c:
   700036274c  f0018ac8  adrp      x8, #0x70034bd000
   7000362750  911e0108  add       x8, x8, #0x780
@@ -1975,7 +1975,7 @@ L_7000362764:
   7000362780  f9400908  ldr       x8, [x8, #0x10]
   7000362784  d63f0100  blr       x8  // call-register
   7000362788  aa1603e0  mov       x0, x22
-  700036278c  949345b1  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  700036278c  949345b1  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
 L_7000362790:
   7000362790  f0018ac8  adrp      x8, #0x70034bd000
   7000362794  911dc108  add       x8, x8, #0x770
@@ -1996,7 +1996,7 @@ L_70003627b0:
   70003627cc  f9400908  ldr       x8, [x8, #0x10]
   70003627d0  d63f0100  blr       x8  // call-register
   70003627d4  aa1603e0  mov       x0, x22
-  70003627d8  9493459e  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  70003627d8  9493459e  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
 L_70003627dc:
   70003627dc  f0018ac8  adrp      x8, #0x70034bd000
   70003627e0  911d8108  add       x8, x8, #0x760
@@ -2015,7 +2015,7 @@ L_70003627f4:
   7000362810  f9400908  ldr       x8, [x8, #0x10]
   7000362814  d63f0100  blr       x8  // call-register
   7000362818  aa1603e0  mov       x0, x22
-  700036281c  9493458d  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  700036281c  9493458d  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
 L_7000362820:
   7000362820  f0018ac8  adrp      x8, #0x70034bd000
   7000362824  911d0108  add       x8, x8, #0x740
@@ -2036,10 +2036,10 @@ L_7000362840:
   700036285c  f9400908  ldr       x8, [x8, #0x10]
   7000362860  d63f0100  blr       x8  // call-register
   7000362864  aa1603e0  mov       x0, x22
-  7000362868  9493457a  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  7000362868  9493457a  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
 L_700036286c:
   700036286c  f946eb80  ldr       x0, [x28, #0xdd0]
-  7000362870  948fcff0  bl        #0x7002756830  // call main+0x2756830
+  7000362870  948fcff0  bl        #0x7002756830  // call main+0x2756830 uses_nn_vi_2756830
   7000362874  f946eb80  ldr       x0, [x28, #0xdd0]
   7000362878  f906eb9f  str       xzr, [x28, #0xdd0]
   700036287c  b4000080  cbz       x0, #0x700036288c  // conditional L_700036288c
@@ -2052,7 +2052,7 @@ L_700036288c:
   7000362894  b4000081  cbz       x1, #0x70003628a4  // conditional L_70003628a4
   7000362898  d0018920  adrp      x0, #0x7003488000
   700036289c  91250000  add       x0, x0, #0x940
-  70003628a0  949345a0  bl        #0x7002833f20  // call main+0x2833f20 plt:_ZN2nn3mem17StandardAllocator4FreeEPv
+  70003628a0  949345a0  bl        #0x7002833f20  // call main+0x2833f20 plt:nn::mem::StandardAllocator::Free
 L_70003628a4:
   70003628a4  f0018ac8  adrp      x8, #0x70034bd000
   70003628a8  9122a108  add       x8, x8, #0x8a8
@@ -2072,7 +2072,7 @@ L_70003628c0:
   70003628dc  f9400908  ldr       x8, [x8, #0x10]
   70003628e0  d63f0100  blr       x8  // call-register
   70003628e4  aa1603e0  mov       x0, x22
-  70003628e8  9493455a  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  70003628e8  9493455a  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
 L_70003628ec:
   70003628ec  90018b48  adrp      x8, #0x70034ca000
   70003628f0  f9463500  ldr       x0, [x8, #0xc68]
@@ -2085,9 +2085,9 @@ L_7000362908:
   7000362908  f941da76  ldr       x22, [x19, #0x3b0]
   700036290c  b40000d6  cbz       x22, #0x7000362924  // conditional L_7000362924
   7000362910  aa1603e0  mov       x0, x22
-  7000362914  948f4deb  bl        #0x70027360c0  // call main+0x27360c0
+  7000362914  948f4deb  bl        #0x70027360c0  // call main+0x27360c0 uses_nn_os_WaitThread_27360c0
   7000362918  aa1603e0  mov       x0, x22
-  700036291c  94934541  bl        #0x7002833e20  // call main+0x2833e20 plt:_ZdlPv
+  700036291c  94934541  bl        #0x7002833e20  // call main+0x2833e20 plt:operator delete
   7000362920  f901da7f  str       xzr, [x19, #0x3b0]
 L_7000362924:
   7000362924  f0018ac8  adrp      x8, #0x70034bd000
@@ -2108,7 +2108,7 @@ L_7000362940:
   700036295c  f9400908  ldr       x8, [x8, #0x10]
   7000362960  d63f0100  blr       x8  // call-register
   7000362964  aa1603e0  mov       x0, x22
-  7000362968  9493453a  bl        #0x7002833e50  // call main+0x2833e50 plt:_ZNSt3__119__shared_weak_count14__release_weakEv
+  7000362968  9493453a  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
 L_700036296c:
   700036296c  f0018ac8  adrp      x8, #0x70034bd000
   7000362970  f9426d00  ldr       x0, [x8, #0x4d8]
@@ -2131,11 +2131,11 @@ L_70003629a4:
   70003629ac  f902591f  str       xzr, [x8, #0x4b0]
   70003629b0  b4ff32d6  cbz       x22, #0x7000361008  // conditional L_7000361008
   70003629b4  910022c0  add       x0, x22, #8
-  70003629b8  949345ae  bl        #0x7002834070  // call main+0x2834070 plt:_ZN2nn2fs7UnmountEPKc
+  70003629b8  949345ae  bl        #0x7002834070  // call main+0x2834070 plt:nn::fs::Unmount
   70003629bc  f94002c0  ldr       x0, [x22]
   70003629c0  f90002df  str       xzr, [x22]
   70003629c4  b4ff31e0  cbz       x0, #0x7000361000  // conditional L_7000361000
-  70003629c8  9493458e  bl        #0x7002834000  // call main+0x2834000 plt:_ZdaPv
+  70003629c8  9493458e  bl        #0x7002834000  // call main+0x2834000 plt:operator delete[]
   70003629cc  17fff98d  b         #0x7000361000  // jump L_7000361000
 L_70003629d0:
   70003629d0  f0018ac0  adrp      x0, #0x70034bd000
@@ -2145,13 +2145,13 @@ L_70003629d0:
   70003629e0  f0018ad3  adrp      x19, #0x70034bd000
   70003629e4  9112c273  add       x19, x19, #0x4b0
   70003629e8  aa1303e0  mov       x0, x19
-  70003629ec  97ff5e01  bl        #0x700033a1f0  // call main+0x33a1f0
+  70003629ec  97ff5e01  bl        #0x700033a1f0  // call main+0x33a1f0 multi_call_33a1f0
   70003629f0  d503201f  nop
   70003629f4  10e76be0  adr       x0, #0x7000331770
   70003629f8  aa1303e1  mov       x1, x19
   70003629fc  d0016882  adrp      x2, #0x7003074000
   7000362a00  9139c042  add       x2, x2, #0xe70
-  7000362a04  97f275f3  bl        #0x70000001d0  // call main+0x1d0
+  7000362a04  97f275f3  bl        #0x70000001d0  // call main+0x1d0 branching_leaf_1d0
   7000362a08  f0018ac0  adrp      x0, #0x70034bd000
   7000362a0c  9123a000  add       x0, x0, #0x8e8
   7000362a10  9493450c  bl        #0x7002833e40  // call main+0x2833e40 plt:__cxa_guard_release
@@ -2167,7 +2167,7 @@ L_7000362a18:
   7000362a34  91074021  add       x1, x1, #0x1d0
   7000362a38  d0016882  adrp      x2, #0x7003074000
   7000362a3c  9139c042  add       x2, x2, #0xe70
-  7000362a40  97f275e4  bl        #0x70000001d0  // call main+0x1d0
+  7000362a40  97f275e4  bl        #0x70000001d0  // call main+0x1d0 branching_leaf_1d0
   7000362a44  f0018a80  adrp      x0, #0x70034b5000
   7000362a48  91076000  add       x0, x0, #0x1d8
   7000362a4c  949344fd  bl        #0x7002833e40  // call main+0x2833e40 plt:__cxa_guard_release
@@ -2183,7 +2183,7 @@ L_7000362a54:
   7000362a70  91020021  add       x1, x1, #0x80
   7000362a74  d0016882  adrp      x2, #0x7003074000
   7000362a78  9139c042  add       x2, x2, #0xe70
-  7000362a7c  97f275d5  bl        #0x70000001d0  // call main+0x1d0
+  7000362a7c  97f275d5  bl        #0x70000001d0  // call main+0x1d0 branching_leaf_1d0
   7000362a80  f0018a20  adrp      x0, #0x70034a9000
   7000362a84  91022000  add       x0, x0, #0x88
   7000362a88  949344ee  bl        #0x7002833e40  // call main+0x2833e40 plt:__cxa_guard_release
@@ -2196,13 +2196,13 @@ L_7000362a90:
   7000362aa0  d0018ad3  adrp      x19, #0x70034bc000
   7000362aa4  91344273  add       x19, x19, #0xd10
   7000362aa8  aa1303e0  mov       x0, x19
-  7000362aac  940abcba  bl        #0x7000611d94  // call main+0x611d94
+  7000362aac  940abcba  bl        #0x7000611d94  // call main+0x611d94 indirect_call_611d94
   7000362ab0  90001580  adrp      x0, #0x7000612000
   7000362ab4  91028000  add       x0, x0, #0xa0
   7000362ab8  aa1303e1  mov       x1, x19
   7000362abc  d0016882  adrp      x2, #0x7003074000
   7000362ac0  9139c042  add       x2, x2, #0xe70
-  7000362ac4  97f275c3  bl        #0x70000001d0  // call main+0x1d0
+  7000362ac4  97f275c3  bl        #0x70000001d0  // call main+0x1d0 branching_leaf_1d0
   7000362ac8  f0018ac0  adrp      x0, #0x70034bd000
   7000362acc  9110c000  add       x0, x0, #0x430
   7000362ad0  949344dc  bl        #0x7002833e40  // call main+0x2833e40 plt:__cxa_guard_release
@@ -2215,13 +2215,13 @@ L_7000362ad8:
   7000362ae8  f0018ad3  adrp      x19, #0x70034bd000
   7000362aec  91248273  add       x19, x19, #0x920
   7000362af0  aa1303e0  mov       x0, x19
-  7000362af4  948c5fdb  bl        #0x700267aa60  // call main+0x267aa60
+  7000362af4  948c5fdb  bl        #0x700267aa60  // call main+0x267aa60 indirect_call_267aa60
   7000362af8  90011720  adrp      x0, #0x7002646000
   7000362afc  913f4000  add       x0, x0, #0xfd0
   7000362b00  aa1303e1  mov       x1, x19
   7000362b04  d0016882  adrp      x2, #0x7003074000
   7000362b08  9139c042  add       x2, x2, #0xe70
-  7000362b0c  97f275b1  bl        #0x70000001d0  // call main+0x1d0
+  7000362b0c  97f275b1  bl        #0x70000001d0  // call main+0x1d0 branching_leaf_1d0
   7000362b10  d0018b20  adrp      x0, #0x70034c8000
   7000362b14  913d8000  add       x0, x0, #0xf60
   7000362b18  949344ca  bl        #0x7002833e40  // call main+0x2833e40 plt:__cxa_guard_release
@@ -2233,13 +2233,13 @@ L_7000362b20:
   7000362b2c  90018b93  adrp      x19, #0x70034d2000
   7000362b30  9112c273  add       x19, x19, #0x4b0
   7000362b34  aa1303e0  mov       x0, x19
-  7000362b38  94933a89  bl        #0x700283155c  // call main+0x283155c
+  7000362b38  94933a89  bl        #0x700283155c  // call main+0x283155c uses_nn_mem_StandardAllocator_StandardAllocator_283155c
   7000362b3c  d0012660  adrp      x0, #0x7002830000
   7000362b40  913f4000  add       x0, x0, #0xfd0
   7000362b44  aa1303e1  mov       x1, x19
   7000362b48  d0016882  adrp      x2, #0x7003074000
   7000362b4c  9139c042  add       x2, x2, #0xe70
-  7000362b50  97f275a0  bl        #0x70000001d0  // call main+0x1d0
+  7000362b50  97f275a0  bl        #0x70000001d0  // call main+0x1d0 branching_leaf_1d0
   7000362b54  aa1903e0  mov       x0, x25
   7000362b58  949344ba  bl        #0x7002833e40  // call main+0x2833e40 plt:__cxa_guard_release
   7000362b5c  17fffc81  b         #0x7000361d60  // jump L_7000361d60
@@ -2250,13 +2250,13 @@ L_7000362b60:
   7000362b6c  90018b93  adrp      x19, #0x70034d2000
   7000362b70  9112c273  add       x19, x19, #0x4b0
   7000362b74  aa1303e0  mov       x0, x19
-  7000362b78  94933a79  bl        #0x700283155c  // call main+0x283155c
+  7000362b78  94933a79  bl        #0x700283155c  // call main+0x283155c uses_nn_mem_StandardAllocator_StandardAllocator_283155c
   7000362b7c  d0012660  adrp      x0, #0x7002830000
   7000362b80  913f4000  add       x0, x0, #0xfd0
   7000362b84  aa1303e1  mov       x1, x19
   7000362b88  d0016882  adrp      x2, #0x7003074000
   7000362b8c  9139c042  add       x2, x2, #0xe70
-  7000362b90  97f27590  bl        #0x70000001d0  // call main+0x1d0
+  7000362b90  97f27590  bl        #0x70000001d0  // call main+0x1d0 branching_leaf_1d0
   7000362b94  aa1903e0  mov       x0, x25
   7000362b98  949344aa  bl        #0x7002833e40  // call main+0x2833e40 plt:__cxa_guard_release
   7000362b9c  17fffc7b  b         #0x7000361d88  // jump L_7000361d88
@@ -2267,13 +2267,13 @@ L_7000362ba0:
   7000362bac  90018b96  adrp      x22, #0x70034d2000
   7000362bb0  9112c2d6  add       x22, x22, #0x4b0
   7000362bb4  aa1603e0  mov       x0, x22
-  7000362bb8  94933a69  bl        #0x700283155c  // call main+0x283155c
+  7000362bb8  94933a69  bl        #0x700283155c  // call main+0x283155c uses_nn_mem_StandardAllocator_StandardAllocator_283155c
   7000362bbc  d0012660  adrp      x0, #0x7002830000
   7000362bc0  913f4000  add       x0, x0, #0xfd0
   7000362bc4  aa1603e1  mov       x1, x22
   7000362bc8  d0016882  adrp      x2, #0x7003074000
   7000362bcc  9139c042  add       x2, x2, #0xe70
-  7000362bd0  97f27580  bl        #0x70000001d0  // call main+0x1d0
+  7000362bd0  97f27580  bl        #0x70000001d0  // call main+0x1d0 branching_leaf_1d0
   7000362bd4  aa1303e0  mov       x0, x19
   7000362bd8  9493449a  bl        #0x7002833e40  // call main+0x2833e40 plt:__cxa_guard_release
   7000362bdc  17fffda4  b         #0x700036226c  // jump L_700036226c
@@ -2285,13 +2285,13 @@ L_7000362be0:
   7000362bf0  f0018ad3  adrp      x19, #0x70034bd000
   7000362bf4  9112c273  add       x19, x19, #0x4b0
   7000362bf8  aa1303e0  mov       x0, x19
-  7000362bfc  97ff5d7d  bl        #0x700033a1f0  // call main+0x33a1f0
+  7000362bfc  97ff5d7d  bl        #0x700033a1f0  // call main+0x33a1f0 multi_call_33a1f0
   7000362c00  d503201f  nop
   7000362c04  10e75b60  adr       x0, #0x7000331770
   7000362c08  aa1303e1  mov       x1, x19
   7000362c0c  d0016882  adrp      x2, #0x7003074000
   7000362c10  9139c042  add       x2, x2, #0xe70
-  7000362c14  97f2756f  bl        #0x70000001d0  // call main+0x1d0
+  7000362c14  97f2756f  bl        #0x70000001d0  // call main+0x1d0 branching_leaf_1d0
   7000362c18  f0018ac0  adrp      x0, #0x70034bd000
   7000362c1c  9123a000  add       x0, x0, #0x8e8
   7000362c20  94934488  bl        #0x7002833e40  // call main+0x2833e40 plt:__cxa_guard_release
@@ -2304,17 +2304,17 @@ L_7000362c28:
   7000362c38  f0018ad3  adrp      x19, #0x70034bd000
   7000362c3c  9112c273  add       x19, x19, #0x4b0
   7000362c40  aa1303e0  mov       x0, x19
-  7000362c44  97ff5d6b  bl        #0x700033a1f0  // call main+0x33a1f0
+  7000362c44  97ff5d6b  bl        #0x700033a1f0  // call main+0x33a1f0 multi_call_33a1f0
   7000362c48  d503201f  nop
   7000362c4c  10e75920  adr       x0, #0x7000331770
   7000362c50  aa1303e1  mov       x1, x19
   7000362c54  d0016882  adrp      x2, #0x7003074000
   7000362c58  9139c042  add       x2, x2, #0xe70
-  7000362c5c  97f2755d  bl        #0x70000001d0  // call main+0x1d0
+  7000362c5c  97f2755d  bl        #0x70000001d0  // call main+0x1d0 branching_leaf_1d0
   7000362c60  f0018ac0  adrp      x0, #0x70034bd000
   7000362c64  9123a000  add       x0, x0, #0x8e8
   7000362c68  94934476  bl        #0x7002833e40  // call main+0x2833e40 plt:__cxa_guard_release
   7000362c6c  17fff9b9  b         #0x7000361350  // jump L_7000361350
 L_7000362c70:
   7000362c70  910043e0  add       x0, sp, #0x10
-  7000362c74  949344f3  bl        #0x7002834040  // call main+0x2834040 plt:_ZN2nn4diag6detail9AbortImplEPKNS_6ResultE, fallthrough main+0x362c78
+  7000362c74  949344f3  bl        #0x7002834040  // call main+0x2834040 plt:nn::diag::detail::AbortImpl, fallthrough main+0x362c78

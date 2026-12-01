@@ -94,9 +94,12 @@ def local_literals(image, fn, seen=None):
             for a in range(dest, dest + width, 4) if a not in seen}
 
 
-def cfg_dot(image, fn, seen, edges):
+def cfg_dot(image, fn, seen, edges, names=None, location=hex):
     """Render reachable basic blocks, including fallthrough and unresolved exits."""
     from collections import defaultdict
+    import json
+
+    names = names or {}
     ordered = sorted(seen)
     leaders = {fn.start}
     outgoing = defaultdict(list)
@@ -112,18 +115,22 @@ def cfg_dot(image, fn, seen, edges):
         if pc in leaders:
             blocks.append([])
         blocks[-1].append(pc)
-    lines = ["digraph function {", '  node [shape=box];']
+    title = names.get(fn.start) or fn.name or location(fn.start)
+    lines = ["digraph function {", f"  graph [label={json.dumps(title, ensure_ascii=False)},labelloc=t];",
+             '  node [shape=box];']
     for block in blocks:
         a, b = block[0], block[-1]
         lines.append(f'  n{a:x} [label="+0x{a-image.base:x} .. +0x{b-image.base:x}"];')
         transfers = outgoing.get(b, [])
-        for kind, target in transfers:
+        for i, (kind, target) in enumerate(transfers):
             if target in leaders:
                 dst = f"n{target:x}"
             else:
-                dst = f"exit_{b:x}_{target or 0:x}"
-                label = f"0x{target:x}" if target is not None else kind
-                lines.append(f'  {dst} [label="{label}",shape=ellipse];')
+                dst = f"exit_{b:x}_{i}"
+                label = location(target) if target is not None else kind
+                if names.get(target):
+                    label = f"{names[target]}\n{label}"
+                lines.append(f"  {dst} [label={json.dumps(label, ensure_ascii=False)},shape=ellipse];")
             lines.append(f'  n{a:x} -> {dst} [label="{kind}"];')
         if b + 4 in leaders and (not transfers or transfers[0][0] in ("conditional", "call", "call-register")):
             lines.append(f'  n{a:x} -> n{b+4:x} [label="fallthrough"];')

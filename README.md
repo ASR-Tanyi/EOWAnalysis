@@ -8,7 +8,7 @@ Open the [ExeFS Explorer](https://asr-tanyi.github.io/EOWAnalysis/) to browse th
 | --- | --- |
 | [nnMain.asm](analysis/nnMain.asm) | Original instruction words, AArch64 disassembly, local branch labels, calls and unresolved exits |
 | [nnMain.c](analysis/nnMain.c) | The same function lifted to C, with guest registers, memory operations and control flow explicit |
-| [nnMain.graph.tsv.gz](analysis/nnMain.graph.tsv.gz) | The full static traversal from `nnMain`, with one row per transfer site and target |
+| [nnMain.graph.tsv.gz](analysis/nnMain.graph.tsv.gz) | The full static traversal from `nnMain`, with one row per transfer site and named target |
 | [baseline.json](analysis/baseline.json) | Input hashes and build IDs, function and switch counts, startup edges and unresolved transfers |
 | [exports.json](analysis/exports.json) | Per-module assembly and C export counts, byte totals and unsupported instructions |
 | [AArch64 rebuild results](#match-rebuilt-aarch64-instruction-bytes) | Commands, real binary differences and six functions that rebuild byte-for-byte |
@@ -39,7 +39,20 @@ Following known targets reaches **3,970 entries**, including the root and import
 
 Boundaries come from unwind frame description entries (FDEs), sized function symbols and verified 16-byte procedure linkage table (PLT) stubs. For each stub, the instructions identify the Global Offset Table (GOT) slot and its `JUMP_SLOT` relocation identifies the symbol. All 12,400 stubs have an indexed destination in this build. The index records 3,319 recognized switch sites and 499,115 relocated data slots pointing into module text.
 
-Every bounded entry has been exported as both assembly and C. Stripped functions keep address-based names. Within an extent, the assembly shows a `.word` directive for bytes outside the recovered control flow and identifies referenced literal data where possible. The C uses the pinned lifter's portable operations and `Cpu` guest state. Register-indirect transfers retain a runtime dispatch path. One SDK instruction, `stg x8, [x8]` at `sdk+0x63e990`, still emits an explicit unsupported-instruction trap. Instruction coverage alone does not establish behavioral equivalence.
+Every bounded entry has been exported as both assembly and C. Within an extent, the assembly shows a `.word` directive for bytes outside the recovered control flow and identifies referenced literal data where possible. The C uses the pinned lifter's portable operations and `Cpu` guest state. Register-indirect transfers retain a runtime dispatch path. One SDK instruction, `stg x8, [x8]` at `sdk+0x63e990`, still emits an explicit unsupported-instruction trap. Instruction coverage alone does not establish behavioral equivalence.
+
+## Function names
+
+Every indexed entry has a display name, a module-relative address and evidence for the name. Search for the alias, ELF symbol or address in the explorer. Function pages show the evidence, and the graph uses the same names for callers and callees. [Function index](https://asr-tanyi.github.io/EOWAnalysis/#functions) · [Full name catalog](https://asr-tanyi.github.io/EOWAnalysis/function-names.tsv.gz)
+
+| Name source | Entries | Evidence |
+| --- | ---: | --- |
+| ELF symbol | 37,761 | Dynamic symbol or verified PLT import. The explorer uses demangled C++ display names when `c++filt` is available during indexing. |
+| Reviewed alias | 38 | Build-specific labels from instruction review, including `rtld_entry`, `create_and_start_thread`, and the six byte-matched functions. |
+| Inferred alias | 174,521 | Instruction patterns, direct SDK calls, relocated init/fini arrays, or vtable slots identified from RTTI or a store of the table pointer. |
+| CFG-only alias | 111,018 | Recovered transfer structure such as a switch, a register branch or a leaf function. The game-level purpose is unknown. |
+
+Reviewed aliases are keyed by the NSO build ID and function RVA. For example, `initialize_game_subsystems` at `main+0x33a560` reaches time setup, ROM mount and Npad initialization. The alias `nn_g3d_MaterialAnimObj_virtual_4_80a0` describes slot 4 of an RTTI-backed vtable. The alias `vtable_3085068_slot_2_345d44` identifies a likely slot in a table whose address is written by `main+0x345d78`. [Reviewed aliases](analysis/function-labels.json)
 
 ## Reproduce the analysis
 
@@ -55,7 +68,7 @@ python tools/eow.py data
 
 `index` creates `build/index.sqlite` from all five NSOs and `main.npdm`. `data` writes decompressed `text.bin`, `rodata.bin` and `data.bin` plus `layout.json` under `build/segments/<module>/<build-id>/`. The images preserve original unrelocated bytes. The layout gives the RVA and length of zero-filled BSS. The ExeFS is sufficient for this code analysis. Running game paths that read levels, models or other assets will also require the corresponding RomFS content and host implementations for the services they call.
 
-To inspect one function and the first two levels of outgoing transfers, run the commands below. A selector accepts a symbol or a module-relative start address, such as `main:0x360b70`. Graphviz can render the `.dot` file with `dot -Tsvg build/nnMain.dot -o build/nnMain.svg`.
+To inspect one function and the first two levels of outgoing transfers, run the commands below. A selector accepts a symbol, a unique alias such as `main:create_and_start_thread`, or a module-relative start address such as `main:0x360b70`. Graphviz can render the named CFG with `dot -Tsvg build/nnMain.dot -o build/nnMain.svg`.
 
 ```sh
 python tools/eow.py function main:nnMain --format asm --out build/nnMain.asm
@@ -63,6 +76,7 @@ python tools/eow.py function main:nnMain --format dot --out build/nnMain.dot
 python tools/eow.py function main:nnMain --format c --out build/nnMain.c
 python tools/eow.py graph main:nnMain --depth 2 --out build/nnMain-depth2.tsv
 python tools/eow.py graph main:nnMain --out build/nnMain.graph.tsv.gz
+python tools/eow.py names --out build/function-names.tsv.gz
 ```
 
 To regenerate the bulk exports, use `split`. Substitute one module name for `all` to work in smaller batches. The full pair writes 646,676 function files, so individual function queries are faster for exploration. Bulk results stay under `build/functions/<module>/<build-id>/`, grouped by the high bits of each function's RVA. Each format writes a manifest when the module completes.
@@ -142,7 +156,7 @@ The regression test rebuilds the five setters at `main+0xbde10`, `+0xbde3c`, `+0
 
 [Publish ExeFS explorer](.github/workflows/pages.yml) runs on pushes to `main` and from **Actions → Publish ExeFS explorer → Run workflow**. The repository's Pages source is configured under **Settings → Pages → Build and deployment → Source → GitHub Actions**.
 
-Every indexed function and import stub gets a bookmarkable page with assembly, C, incoming and outgoing transfers, and a short rebuild report. The report gives original and rebuilt sizes, differing bytes, first difference and pending relocations. Follow a caller or callee to re-center the graph, or select a call site to open the original assembly. The entry-point page traces the startup path to `nnMain`. The complete reachable graph is also available as a TSV download.
+Every indexed function and import stub gets a bookmarkable page with assembly, C, incoming and outgoing transfers, and a short rebuild report. The report gives original and rebuilt sizes, differing bytes, first difference and pending relocations. Follow a caller or callee to re-center the graph, or select a call site to open the original assembly. The entry-point page traces the startup path to `nnMain`. The graph view offers the full reachable call graph as TSV and the `nnMain` basic-block CFG as DOT.
 
 **Detailed comparisons** are attached to each successful workflow run for 14 days. The public Rebuild tab links to both downloads. GitHub may ask you to sign in to download an Actions artifact.
 

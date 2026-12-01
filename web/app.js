@@ -6,6 +6,8 @@ import {
   initialize,
   link,
   location,
+  nameHint,
+  nameSource,
   number,
   queryMatches,
   state,
@@ -189,10 +191,11 @@ async function functions(host, m, module) {
       specific ? specific.name + " functions" : "Functions",
       specific
         ? "NSO build " + specific.build
-        : "Browse by symbol, module-relative offset or guest address.",
+        : "Browse by name, module-relative offset or guest address.",
     ) +
     `<div class="filters"><input data-query aria-label="Filter functions" type="search" placeholder="Search name or address" autocomplete="off"><select aria-label="Module" data-mod><option value="">All modules</option>${m.modules.map((x) => `<option ${x.name === module ? "selected" : ""}>${x.name}</option>`).join("")}</select>
-    <label><input type="checkbox" data-reach> Reachable from nnMain</label></div><div class="panel" data-results><p class="loading">Loading function catalog…</p></div>`;
+    <label><input type="checkbox" data-reach> Reachable from nnMain</label>
+    <a class="text-link" href="function-names.tsv.gz" download>Download names ↓</a></div><div class="panel" data-results><p class="loading">Loading function catalog…</p></div>`;
   host.querySelector("[data-mod]").onchange = (ev) =>
     (window.location.hash = "functions/" + ev.target.value);
   const rows = specific ? await catalog(module) : (await allCatalogs()).flat();
@@ -205,12 +208,12 @@ async function functions(host, m, module) {
   function draw(page = 0) {
     area.innerHTML =
       table(
-        ["Function", "Module offset", "Size", "Boundary"],
+        ["Function", "Module offset", "Size", "Name source", "Boundary"],
         filtered
           .slice(page * 40, (page + 1) * 40)
           .map(
             (f) =>
-              `<tr><td class="wide-name"><a href="${link(f)}">${e(title(f))}</a></td><td class="rva">${e(location(f.va))}</td><td>${number(f.size)} B</td><td>${tag(f.evidence)}</td></tr>`,
+              `<tr><td class="wide-name"><a href="${link(f)}" title="${e(nameHint(f))}">${e(title(f))}</a></td><td class="rva">${e(location(f.va))}</td><td>${number(f.size)} B</td><td>${e(nameSource(f) || "—")}</td><td>${tag(f.evidence)}</td></tr>`,
           )
           .join(""),
       ) +

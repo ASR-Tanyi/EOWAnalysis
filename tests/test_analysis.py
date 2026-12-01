@@ -8,9 +8,9 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from flow import call_edges, local_literals, walk
-from images import BASE, Function, relr_slots
-from indexer import SCHEMA, reachable_count, write_graph
+from flow import call_edges, cfg_dot, local_literals, walk
+from images import BASE, ROOT, Function, relr_slots
+from indexer import SCHEMA, has_labels, reachable_count, select_function, write_graph
 
 
 class Instructions:
@@ -18,6 +18,7 @@ class Instructions:
 
     def __init__(self, *words):
         self.words = words
+        self.base = self.lo
         self.fn = Function(self.lo, self.lo + 4 * len(words), "", "FDE")
 
     def word(self, pc):
@@ -60,13 +61,54 @@ class AnalysisTests(unittest.TestCase):
             (root, root, "call", stub, ""), (root, root + 4, "call-register", None, "x8"),
             (root, root + 12, "fallthrough", other, ""), (stub, stub + 12, "plt", leaf, "f"),
             (leaf, leaf, "call", root, ""), (other, other, "jump", leaf, "")])
+        db.execute("INSERT INTO function_labels VALUES(?,?,?,?)",
+                   (leaf, "read_field_10", "inferred", "Loads [x0, #0x10]."))
         self.assertEqual(reachable_count(db, root), 3)
         out = io.StringIO()
         write_graph(db, root, None, out)
         rows = list(csv.DictReader(io.StringIO(out.getvalue()), delimiter="\t"))
         self.assertEqual([r["kind"] for r in rows], ["call", "call-register", "fallthrough", "plt", "call"])
         self.assertEqual((rows[1]["target"], rows[1]["detail"]), ("", "x8"))
-        self.assertEqual((rows[3]["caller_depth"], rows[3]["target_name"]), ("1", "f"))
+        self.assertEqual((rows[3]["caller_depth"], rows[3]["target_name"]), ("1", "read_field_10"))
+        self.assertEqual(select_function(db, "sdk:read_field_10")[1].name, "f")
+        self.assertEqual(select_function(db, "sdk:f")[1].start, leaf)
+        db.execute("DROP TABLE function_labels")
+        out = io.StringIO()
+        write_graph(db, root, None, out)
+        self.assertEqual(list(csv.DictReader(io.StringIO(out.getvalue()), delimiter="\t"))[3]["target_name"], "f")
+
+    def test_cfg_keeps_address_and_name_for_external_edge(self):
+        image = Instructions(0x94000008, 0xd65f03c0)
+        seen, edges, _ = walk(image, image.fn)
+        dest = image.lo + 32
+        dot = cfg_dot(image, image.fn, seen, edges, {image.lo: "root_alias", dest: 'callee"alias'})
+        self.assertIn('label="root_alias"', dot)
+        self.assertIn(f'label="callee\\"alias\\n{dest:#x}"', dot)
+        self.assertIn('[label="fallthrough"]', dot)
+
+    @unittest.skipUnless((ROOT / "build/index.sqlite").is_file(), "requires the ExeFS index")
+    def test_uploaded_build_has_labels_at_every_function_start(self):
+        db = sqlite3.connect((ROOT / "build/index.sqlite").as_uri() + "?mode=ro", uri=True)
+        self.addCleanup(db.close)
+        if not has_labels(db):
+            self.skipTest("requires an index built with names")
+        total, missing = db.execute("""SELECT count(*),sum(l.addr IS NULL) FROM functions f
+                                       LEFT JOIN function_labels l ON l.addr=f.addr""").fetchone()
+        self.assertEqual((total, missing), (323338, 0))
+        for selector, rva in (("rtld:rtld_entry", 0), ("main:delete_binary_tree", 0x2362258),
+                              ("sdk:thunk_to_init_libc0_110e30", 0x110e30)):
+            with self.subTest(selector=selector):
+                module, fn = select_function(db, selector)
+                self.assertEqual((fn.start - BASE[module], fn.name), (rva, ""))
+        self.assertEqual(select_function(db, "main:nnMain")[1].name, "nnMain")
+        reason = db.execute("SELECT reason FROM function_labels WHERE addr=?",
+                            (BASE["main"] + 0x80a0,)).fetchone()[0]
+        self.assertIn("RTTI-backed", reason)
+        for rva, label in ((0x35b750, "allocate_with_vptr_3085398_35b750"),
+                           (0x345d44, "vtable_3085068_slot_2_345d44")):
+            row = db.execute("SELECT name,source FROM function_labels WHERE addr=?",
+                             (BASE["main"] + rva,)).fetchone()
+            self.assertEqual(row, (label, "inferred"))
 
 
 if __name__ == "__main__":

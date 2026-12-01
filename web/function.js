@@ -7,6 +7,8 @@ import {
   hex,
   link,
   location,
+  nameHint,
+  nameSource,
   number,
   originalWords,
   rebuildWords,
@@ -76,7 +78,7 @@ function codePanel(host, text, name, language, at) {
 const addrLink = (va, tab = "graph") => {
   const f = state.byAddress.get(va);
   return f
-    ? `<a href="${link(f, tab)}" title="${e(location(va))}">${e(title(f))}</a>`
+    ? `<a href="${link(f, tab)}" title="${e(nameHint(f))}">${e(title(f))}</a>`
     : `<span>${e(location(va))}</span>`;
 };
 async function graphPanel(host, f, rec) {
@@ -94,12 +96,14 @@ async function graphPanel(host, f, rec) {
     list.length
       ? list
           .map(
-            (va) =>
-              `<a class="neighbor" href="${link(state.byAddress.get(va), "graph")}" title="${e(location(va))}">${e(title(state.byAddress.get(va)))}</a>`,
+            (va) => {
+              const neighbor = state.byAddress.get(va);
+              return `<a class="neighbor" href="${link(neighbor, "graph")}" title="${e(nameHint(neighbor))}">${e(title(neighbor))}</a>`;
+            },
           )
           .join("")
       : '<span class="muted">None indexed</span>';
-  host.innerHTML = `<section class="panel"><div class="panel-head"><h2>Call graph</h2><a class="text-link" href="nnMain.graph.tsv.gz" download>Download nnMain graph ↓</a></div>
+  host.innerHTML = `<section class="panel"><div class="panel-head"><h2>Call graph</h2><div class="tools"><a class="text-link" href="nnMain.graph.tsv.gz" download>Download nnMain graph ↓</a><a class="text-link" href="nnMain.cfg.dot" download>Download nnMain CFG (DOT) ↓</a></div></div>
     <div class="neighborhood"><div><p class="overline">Callers →</p>${branch(neighbors(rec.incoming))}</div><div><p class="overline">Selected function</p><div class="gcenter">${e(title(f))}</div></div><div><p class="overline">→ Callees</p>${branch(neighbors(rec.outgoing))}</div></div></section>
     <div class="filters"><select aria-label="Edge direction" data-dir><option value="outgoing">Outgoing transfers (${number(rec.outgoing.length)})</option><option value="incoming">Incoming transfers (${number(rec.incoming.length)})</option></select>
     <select aria-label="Transfer filter" data-filter><option value="all">All transfers</option><option value="unknown">Unresolved targets</option><option value="known">Indexed targets</option></select></div><div class="panel" data-edges></div>`;
@@ -331,8 +335,10 @@ export async function functionView(host, module, rva, tab, params) {
     rebuild: "Rebuild",
   };
   if (!Object.hasOwn(labels, tab)) tab = "asm";
+  const source = nameSource(f);
   host.innerHTML = `<p class="overline">${e(module)} module / Function</p><h1 class="fn-title">${e(title(f))}</h1>
-    <div class="fn-meta"><span class="mono">${e(location(f.va))}</span><span>${number(f.size)} bytes</span>${tag(f.evidence)}${f.reachable ? tag("Reachable from nnMain") : ""}</div>
+    <div class="fn-meta"><span class="mono">${e(location(f.va))}</span><span>${number(f.size)} bytes</span>${source ? tag(source) : ""}${tag(f.evidence)}${f.reachable ? tag("Reachable from nnMain") : ""}</div>
+    ${f.reason ? `<p class="name-reason">${e(f.reason)}</p>` : ""}
     <nav class="tabs" aria-label="Function views">${Object.entries(labels)
       .map(
         ([key, name]) =>

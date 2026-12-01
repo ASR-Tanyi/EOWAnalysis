@@ -21,7 +21,7 @@ from zipfile import ZipFile
 
 from eow import Exporter, output_handle, summary, verified_image
 from images import BASE, ROOT, Function
-from indexer import select_function, write_graph
+from indexer import module_labels, select_function, write_graph, write_names
 from match import compile_object, measure, object_functions, place_branches, target_lookup
 
 SHIFT = 15
@@ -251,13 +251,18 @@ def finish(args, db):
         JOIN edges e ON e.src=r.a JOIN functions f ON f.addr=e.target WHERE e.kind!='fallthrough') SELECT a FROM reach""", (root.start,))}
     modules = []
     for name, base in BASE.items():
-        catalog = [[addr-base, end-addr, label, evidence, int(addr in reach)]
-                   for addr,end,label,evidence in db.execute(
+        labels = module_labels(db, name)
+        catalog = [[addr-base, end-addr, symbol, evidence, int(addr in reach), *labels.get(addr, ())]
+                   for addr,end,symbol,evidence in db.execute(
                        "SELECT addr,end,name,evidence FROM functions WHERE module=? ORDER BY addr", (name,))]
         json_file(output / "catalog" / f"{name}.json.gz", catalog)
         modules.append(dict(name=name, base=base, build=builds[name], **totals[name]))
     with output_handle(output / "nnMain.graph.tsv.gz") as stream:
         write_graph(db, root.start, None, stream)
+    with output_handle(output / "nnMain.cfg.dot") as stream:
+        stream.write(Exporter(db, verified_image(db, args.exefs, "main")).render(root, "dot"))
+    with output_handle(output / "function-names.tsv.gz") as stream:
+        write_names(db, BASE, stream)
     comparisons = reference_comparisons(args.db.resolve(), args.exefs.resolve(), output)
     manifest = dict(revision=args.revision, reportMode="detailed", shift=SHIFT, modules=modules, baseline=report,
                     functions=sum(r["functions"] for r in modules), comparisons=comparisons)

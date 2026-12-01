@@ -17,7 +17,7 @@ import capstone
 
 from flow import cfg_dot, local_literals, walk
 from images import BASE, ROOT, SDK_START, Function, Image
-from indexer import address_name, build, reachable_count, select_function, write_graph
+from indexer import address_name, build, display_names, reachable_count, select_function, write_graph, write_names
 from lifter import Insn
 
 
@@ -54,7 +54,8 @@ class Exporter:
         self.db, self.image = db, image
         self.md = capstone.Cs(capstone.CS_ARCH_ARM64, capstone.CS_MODE_ARM)
         self.md.skipdata = True
-        self.names = dict(db.execute("SELECT addr,name FROM functions WHERE module=?", (image.name,)))
+        self.local_functions = {addr for addr, in db.execute("SELECT addr FROM functions WHERE module=?", (image.name,))}
+        self.names = display_names(db)
         self.unsupported_sites = {}
 
     def render(self, fn, fmt):
@@ -68,7 +69,7 @@ class Exporter:
                                            (fn.start,)).fetchone()
             edges = [(site, "plt", target)]
         if fmt == "dot":
-            return cfg_dot(image, fn, seen, edges)
+            return cfg_dot(image, fn, seen, edges, self.names, address_name)
         literals = local_literals(image, fn, seen)
         outgoing = defaultdict(list)
         labels = {fn.start}
@@ -81,7 +82,8 @@ class Exporter:
             else:
                 name = self.names.get(target, "")
                 outgoing[site].append(f"{kind} {address_name(target)} {name}".rstrip())
-        out = [f"// {address_name(fn.start)} {fn.name} ({fn.evidence}), end {address_name(fn.end)}"]
+        name = self.names.get(fn.start) or fn.name
+        out = [f"// {address_name(fn.start)} {name} ({fn.evidence}), end {address_name(fn.end)}"]
         code = bytes(image.nso.image[fn.start-image.base:fn.end-image.base])
         decoded = {pc: (mnemonic, args) for pc, _, mnemonic, args in self.md.disasm_lite(code, fn.start)}
         for pc in range(fn.start, fn.end, 4):
@@ -114,11 +116,12 @@ class Exporter:
                     decoded = next(self.md.disasm_lite(word.to_bytes(4, "little"), pc), None)
                     self.unsupported_sites[pc] = dict(site=address_name(pc), function=address_name(fn.start),
                                                       word=f"{word:08x}", asm=" ".join(decoded[2:]) if decoded else "")
-        out = [f"// Lifted AArch64: {address_name(fn.start)} {fn.name} ({fn.evidence}).",
+        name = self.names.get(fn.start) or fn.name
+        out = [f"// Lifted AArch64: {address_name(fn.start)} {name} ({fn.evidence}).",
                '#include "cpu.h"', '#include "simd.h"', ""]
         for target in sorted(image._refs):
-            if target in self.names:
-                name = self.names[target]
+            if target in self.local_functions:
+                name = self.names.get(target, "")
                 comment = f"  // {name}" if name else ""
                 out.append(f"void f_{target:x}(Cpu *c);{comment}")
             else:
@@ -227,7 +230,7 @@ def main():
     data = commands.add_parser("data", help="write decompressed segments and BSS layout")
     data.add_argument("--module", choices=[*BASE, "all"], default="all")
     data.add_argument("--out", type=Path, default=ROOT / "build" / "segments")
-    one = commands.add_parser("function", help="render a function from a symbol or hexadecimal RVA")
+    one = commands.add_parser("function", help="render a function from a symbol, alias or hexadecimal RVA")
     one.add_argument("selector", help="e.g. main:nnMain or main:0x360b70")
     one.add_argument("--out", type=Path)
     many = commands.add_parser("split", help="write one file for each bounded function")
@@ -239,6 +242,9 @@ def main():
     graph.add_argument("selector", nargs="?", default="main:nnMain")
     graph.add_argument("--depth", type=int, help="number of edges from root; default is unlimited")
     graph.add_argument("--out", type=Path)
+    names = commands.add_parser("names", help="export names, provenance and stable addresses as TSV")
+    names.add_argument("--module", choices=[*BASE, "all"], default="all")
+    names.add_argument("--out", type=Path)
     report = commands.add_parser("summary", help="emit a reproducible build-specific JSON report")
     report.add_argument("--out", type=Path)
     exports = commands.add_parser("exports", help="check the bulk assembly/C manifests against the index")
@@ -256,6 +262,9 @@ def main():
             report = summary(db) if args.cmd == "summary" else export_summary(db, args.from_dir)
             with output_handle(args.out) as out:
                 print(json.dumps(report, indent=2), file=out)
+        elif args.cmd == "names":
+            with output_handle(args.out) as out:
+                write_names(db, BASE if args.module == "all" else [args.module], out)
         elif args.cmd == "graph":
             if args.depth is not None and args.depth < 0:
                 p.error("--depth must be nonnegative")

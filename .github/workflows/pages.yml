@@ -34,7 +34,7 @@ jobs:
         run: |
           echo "matrix=$(python tools/pages.py plan)" >> "$GITHUB_OUTPUT"
           inputs=$({
-            git ls-tree -r HEAD -- ExeFS tools requirements.txt vendor/eowrecomp
+            git ls-tree -r HEAD -- ExeFS tools requirements.txt vendor/eowrecomp analysis/function-labels.json
             python -m ziglang version
             python --version
           } | sha256sum | cut -d ' ' -f 1)
