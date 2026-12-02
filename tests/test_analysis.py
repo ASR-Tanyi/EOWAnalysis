@@ -5,12 +5,17 @@ from pathlib import Path
 import sqlite3
 import struct
 import sys
+from types import SimpleNamespace
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from aarch64.lifter import Lifter
+from aarch64.listing import WordListing
+from aarch64.switches import jump_table
 from flow import call_edges, cfg_dot, local_literals, walk
 from images import BASE, ROOT, Function, relr_slots
 from indexer import SCHEMA, has_labels, reachable_count, select_function, write_graph
+from nso import decompress_lz4
 
 
 class Instructions:
@@ -26,6 +31,44 @@ class Instructions:
 
 
 class AnalysisTests(unittest.TestCase):
+    def test_lz4_expands_overlapping_and_extended_matches(self):
+        data = b"\x1fA\x01\x00\xff\x01\x50tail!"
+        self.assertEqual(decompress_lz4(data, 281), b"A" * 276 + b"tail!")
+        for bad in (b"\xf0", b"\x10", b"\x00\x00", b"\x00\x00\x00", b"\x10A\x02\x00"):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "LZ4"):
+                decompress_lz4(bad, 8)
+
+    def test_switch_requires_a_known_index_and_bounded_code_targets(self):
+        class SwitchImage(Instructions):
+            def __init__(self, index_register, data=(0, 1)):
+                super().__init__(0x7100041f, 0x540000e8, 0x100007c8, 0x100000a9,  # CMP, B.HI, ADR, ADR
+                                 0x3860690a | (index_register << 16), 0x8b0a0929,  # LDRB, ADD
+                                 0xd61f0120, 0xd65f03c0, 0xd65f03c0, 0xd65f03c0)
+                self.nso = SimpleNamespace(text=(0, 40), rodata=(0x100, len(data)),
+                                           image=struct.pack("<10I", *self.words).ljust(0x100, b"\0") + bytes(data))
+                self.lifter = Lifter()
+
+            def in_text(self, pc):
+                return self.fn.start <= pc < self.fn.end and pc % 4 == 0
+
+            def function_window(self, pc):
+                return self.fn.start, self.fn.end
+
+            def lift(self, pc):
+                return self.lifter.lift(self.word(pc), pc)
+
+        valid = SwitchImage(0)
+        self.assertEqual(jump_table(valid, valid.base + 24, valid.fn.start, valid.fn.end),
+                         [valid.base + 32, valid.base + 36])
+        for invalid in (SwitchImage(1), SwitchImage(0, (0, 10))):
+            self.assertIsNone(jump_table(invalid, invalid.base + 24, invalid.fn.start, invalid.fn.end))
+
+    def test_standard_library_listing_preserves_unknown_words(self):
+        data = struct.pack("<4I", 0x94000002, 0x3860690a, 0xffffffff, 0xd65f03c0)
+        self.assertEqual(list(WordListing().disasm_lite(data, 0x1000)), [
+            (0x1000, 4, "bl", "#0x1008"), (0x1004, 4, "ldrb", "w10, [x8, x0]"),
+            (0x1008, 4, ".word", "0xffffffff"), (0x100c, 4, "ret", "")])
+
     def test_relr_bitmap_advances_63_slots(self):
         data = bytearray(0x300)
         struct.pack_into("<4Q", data, 0, 0x40, 1 | (1 << 1) | (1 << 3), 3, 0x258)

@@ -7,6 +7,10 @@ import subprocess
 import sys
 import tempfile
 import unittest
+
+if any(importlib.util.find_spec(m) is None for m in ("capstone", "elftools", "lz4")):
+    raise unittest.SkipTest("requires requirements-rebuild.txt")
+
 import lz4.block
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))

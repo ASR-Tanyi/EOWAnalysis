@@ -1,5 +1,7 @@
 """Intraprocedural A64 traversal. Preserve unknown register targets explicitly."""
 
+from aarch64.switches import computed_target, jump_table
+
 def signed(value, bits):
     sign = 1 << (bits - 1)
     return (value ^ sign) - sign
@@ -41,15 +43,15 @@ def walk(image, fn):
             flow = branch(word, pc) if word & 0x1c000000 == 0x14000000 or word >> 16 == 0 else None
             if flow:
                 kind, dest = flow
-                if kind == "jump-register" and image.computed_target(pc, fn.start):
-                    targets = image.jump_table(pc, fn.start, fn.end)
+                if kind == "jump-register" and computed_target(image, pc, fn.start):
+                    targets = jump_table(image, pc, fn.start, fn.end)
                     if targets:
                         tables[pc] = targets
                         for t in targets:
                             edges.append((pc, "switch", t))
                             if fn.start <= t < fn.end:
                                 todo.append(t)
-                        # The upstream C lift also keeps a dynamic fallback for these tables.
+                        # The C lift also keeps a dynamic fallback for these tables.
                         edges.append((pc, "switch-fallback", None))
                         break
                 edges.append((pc, kind, dest))

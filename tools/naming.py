@@ -6,8 +6,7 @@ import shutil
 import subprocess
 from typing import NamedTuple
 
-import capstone
-
+from aarch64.listing import disassembler
 from flow import branch
 
 
@@ -163,7 +162,7 @@ class Labeler:
                 self.titles[fn.start] = "plt:" + title if fn.name.startswith("plt:") else title
                 if hint := api_hint(raw, title):
                     self.apis[fn.start] = hint
-        self.md = capstone.Cs(capstone.CS_ARCH_ARM64, capstone.CS_MODE_ARM)
+        self.md = disassembler()
 
     def type_name(self, encoded):
         return self.demangled.get(encoded, encoded[4:]).removeprefix("typeinfo name for ")

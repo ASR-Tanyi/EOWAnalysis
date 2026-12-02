@@ -1,27 +1,22 @@
 """Metadata for the AArch64 NSOs in this ExeFS. Internal addresses are analysis VAs."""
 
+from array import array
+from bisect import bisect_right
+from collections import Counter
 from dataclasses import dataclass
-import hashlib
 from pathlib import Path
 import struct
 import sys
 
+from aarch64.lifter import Insn, Lifter, Unsupported, hx
+from nso import Nso, U64
+
 ROOT = Path(__file__).resolve().parents[1]
-UPSTREAM = ROOT / "vendor" / "eowrecomp" / "tools"
-if not (UPSTREAM / "gen.py").is_file():
-    raise SystemExit("Initialize the pinned tools with git submodule update --init")
-sys.path.insert(0, str(UPSTREAM))
-from gen import Module
 
-
-# Stable analysis addresses. The four application modules follow runtime/modules.h.
-# The loader is given a separate range so its entry and imports can share the graph.
+# Stable analysis addresses for comparing artifacts across runs.
 BASE = dict(rtld=0x6FFF000000, main=0x7000000000, subsdk0=0x7008000000,
             subsdk1=0x700A000000, sdk=0x700C000000)
 SDK_START = "_ZN2nn4init5StartEmmPFvvES2_S2_"
-U32 = struct.Struct("<I")
-U64 = struct.Struct("<Q")
-SYMBOL = struct.Struct("<IBBHQQ")
 
 
 def program_id(exefs):
@@ -67,39 +62,50 @@ class Function:
     evidence: str
 
 
-class Image(Module):
+class Image:
     def __init__(self, exefs, name):
-        path = exefs / name
-        with path.open("rb") as f:
-            header = f.read(0x100)
-            f.seek(0)
-            self.sha256 = hashlib.file_digest(f, "sha256").hexdigest()
-        if len(header) != 0x100 or header[:4] != b"NSO0":
-            raise ValueError(f"{name} is not an NSO0 module")
-        super().__init__(name, str(path), BASE[name], simd="c")
-        n = self.nso
-        raw_id = header[0x40:0x60]
-        self.build_id = (raw_id[:20] if raw_id[20:] == bytes(12) else raw_id).hex()
-        self.segments = {"text": n.text, "rodata": n.rodata, "data": n.data}
-        flags = U32.unpack_from(header, 0x0c)[0]
-        for i, (off, size) in enumerate(self.segments.values()):
-            if flags & (8 << i):
-                digest = hashlib.sha256(memoryview(n.image)[off:off + size]).digest()
-                if digest != header[0xa0 + i * 32:0xc0 + i * 32]:
-                    raise ValueError(f"{name}: segment {i} hash mismatch")
-        self.segments["bss"] = (n.bss_start, n.bss_end - n.bss_start)
+        self.name, self.base = name, BASE[name]
+        n = self.nso = Nso(exefs / name)
+        self.sha256, self.build_id = n.sha256, n.build_id
+        self.segments = {"text": n.text, "rodata": n.rodata, "data": n.data,
+                         "bss": (n.bss_start, n.bss_end - n.bss_start)}
         if any(base > self.base and self.base + n.size > base for base in BASE.values()):
             raise ValueError(f"{name}: analysis addresses overlap another module")
 
-        # The NSO0 header gives the dynsym extent even in GNU-hash-only NSOs.
-        st_rel, st_size = struct.unpack_from("<II", header, 0x98)
-        st = n.rodata[0] + st_rel
-        if (st != n.dyn[6] or st_size % SYMBOL.size or n.dyn.get(11) != SYMBOL.size
-                or st_rel + st_size > n.rodata[1]):
-            raise ValueError(f"{name}: inconsistent dynamic symbol table")
-        self.symbols = [(n.cstr(n.dyn[5] + sn), info, other, section, value, size)
-                        for sn, info, other, section, value, size in
-                        SYMBOL.iter_unpack(memoryview(n.image)[st:st + st_size])]
+        self.symbols = n.symbols
+        self.lo, self.hi = self.base + n.text[0], self.base + sum(n.text)
+        self.words = array("I")
+        self.words.frombytes(n.view(*n.text))
+        if sys.byteorder != "little":
+            self.words.byteswap()
+        self.lifter = Lifter()
+        self.cache = {}
+        self.stats = Counter()
+        self._unwind_starts = None
+
+    def in_text(self, address):
+        return self.lo <= address < self.hi and address % 4 == 0
+
+    def word(self, address):
+        return self.words[(address - self.lo) // 4]
+
+    def lift(self, address):
+        if address not in self.cache:
+            try:
+                self.cache[address] = self.lifter.lift(self.word(address), address)
+            except Unsupported as exc:
+                self.stats["unsupported"] += 1
+                self.cache[address] = Insn("trap", f"rt_udf(c, {hx(address)}); /* {exc} */")
+        return self.cache[address]
+
+    def function_window(self, address):
+        if self._unwind_starts is None:
+            self._unwind_starts = sorted(start for start, _ in self.unwind_ranges())
+        starts = self._unwind_starts
+        index = bisect_right(starts, address) - 1
+        lo = starts[index] if index >= 0 else self.lo
+        hi = starts[index + 1] if index + 1 < len(starts) else self.hi
+        return lo, hi
 
     def local_pointers(self):
         """Relocated slots with a destination in this module's address space."""
@@ -174,7 +180,7 @@ class Image(Module):
 
     def functions(self):
         recovered = {a: Function(a, b, "", "FDE") for a, b in self.unwind_ranges()}
-        self._eh = sorted(recovered)  # upstream switch resolver uses this exact unwind index
+        self._unwind_starts = sorted(recovered)
         for name, info, _, section, rva, size in self.symbols:
             a = self.base + rva
             if not section or info & 15 != 2 or not self.in_text(a):

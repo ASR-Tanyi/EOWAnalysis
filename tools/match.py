@@ -216,7 +216,7 @@ def compile_object(cc, cpu, opt, source, obj, *, extra_flags=(), **run_options):
     # The pinned Zig driver maps O1/O3 to O2 and Oz to Os. Forward the exact
     # requested level to Clang cc1 as well so the sweep runs distinct profiles.
     subprocess.run([*cc, "-target", TARGET, "-mcpu=" + cpu, "-" + opt, "-Xclang", "-" + opt, *FLAGS,
-                    *extra_flags, "-I", str(ROOT / "vendor/eowrecomp/runtime"), "-c", str(source), "-o", str(obj)],
+                    *extra_flags, "-I", str(ROOT / "runtime/include"), "-c", str(source), "-o", str(obj)],
                    check=True, **run_options)
 
 

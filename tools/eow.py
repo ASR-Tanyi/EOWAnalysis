@@ -13,12 +13,12 @@ import sqlite3
 import sys
 import tempfile
 
-import capstone
-
+from aarch64.c_source import emit_function
+from aarch64.lifter import Insn
+from aarch64.listing import disassembler
 from flow import cfg_dot, local_literals, walk
 from images import BASE, ROOT, SDK_START, Function, Image
 from indexer import address_name, build, display_names, reachable_count, select_function, write_graph, write_names
-from lifter import Insn
 
 
 def verified_image(db, exefs, module):
@@ -52,8 +52,7 @@ def dump_data(exefs, out, names):
 class Exporter:
     def __init__(self, db, image):
         self.db, self.image = db, image
-        self.md = capstone.Cs(capstone.CS_ARCH_ARM64, capstone.CS_MODE_ARM)
-        self.md.skipdata = True
+        self.md = disassembler(skipdata=True)
         self.local_functions = {addr for addr, in db.execute("SELECT addr FROM functions WHERE module=?", (image.name,))}
         self.names = display_names(db)
         self.unsupported_sites = {}
@@ -107,8 +106,7 @@ class Exporter:
         for address, reader in literals.items():
             # The value stays in the guest image. A transfer to its bytes must trap.
             image.cache[address] = Insn("trap", f"rt_udf(c, 0x{address:x}ull); /* literal read at {address_name(reader)} */")
-        labels, _, tables = image.scan(fn.start, fn.end)
-        body = image.emit_function(fn.start, fn.end, labels, tables, {})
+        body, references = emit_function(image, fn.start, fn.end)
         if image.stats["unsupported"] > before:
             for pc, ins in image.cache.items():
                 if ins.kind == "trap" and "/*" in ins.code and pc not in literals:
@@ -119,7 +117,7 @@ class Exporter:
         name = self.names.get(fn.start) or fn.name
         out = [f"// Lifted AArch64: {address_name(fn.start)} {name} ({fn.evidence}).",
                '#include "cpu.h"', '#include "simd.h"', ""]
-        for target in sorted(image._refs):
+        for target in sorted(references):
             if target in self.local_functions:
                 name = self.names.get(target, "")
                 comment = f"  // {name}" if name else ""

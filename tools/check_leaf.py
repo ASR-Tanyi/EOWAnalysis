@@ -59,7 +59,7 @@ void run_leaf(uint64_t *gpr, uint64_t *sp_flags, void *vectors) {
     if sys.platform != "win32":
         cc.append("-fPIC")
     subprocess.run([*cc, "-shared", "-O1", "-fno-strict-aliasing", "-Wno-deprecated-declarations",
-                    "-I", str(ROOT / "vendor/eowrecomp/runtime"), str(c_file), "-o", str(lib)], check=True)
+                    "-I", str(ROOT / "runtime/include"), str(c_file), "-o", str(lib)], check=True)
     return ct.CDLL(str(lib))
 
 

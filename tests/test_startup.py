@@ -7,6 +7,9 @@ import sys
 import tempfile
 import unittest
 
+if any(importlib.util.find_spec(m) is None for m in ("capstone", "elftools", "unicorn")):
+    raise unittest.SkipTest("requires requirements-rebuild.txt")
+
 from elftools.elf.elffile import ELFFile
 from unicorn import Uc, UC_ARCH_ARM64, UC_HOOK_CODE, UC_MODE_ARM
 from unicorn import arm64_const as registers

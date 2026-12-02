@@ -1,0 +1,5 @@
+-r requirements.txt
+pyelftools==0.32
+ziglang==0.17.0.post0
+unicorn==2.1.4
+lz4==4.4.5

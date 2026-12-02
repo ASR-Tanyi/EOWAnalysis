@@ -25,7 +25,7 @@ Offsets are relative to the named module's in-memory image. The first function i
 
 `nnMain` has 160 direct call sites reaching 61 distinct immediate targets, plus 80 calls through registers. For example, the call at `main+0x360bac` goes through the `_Znwm` (`operator new`) stub. At `main+0x360dd4`, the code loads a table pointer from `[x0]`, loads slot `+8` from that table and executes `blr x8`. The graph records the register and leaves the destination open until the receiver can be identified.
 
-Following known targets reaches **3,970 entries**, including the root and import stubs. The compressed TSV contains 20,613 transfer rows. `caller_depth` is the shortest known distance from the root. The traversal follows direct calls, cross-function branches and resolved imports. It records an indirect transfer with an empty `target`. A `fallthrough` row records execution reaching the end of a recovered extent. The traversal stops at that boundary. Code pointers in data are indexed separately so an address stored in a table does not become an invented call edge.
+Following known targets reaches **3,975 entries**, including the root and import stubs. The compressed TSV contains 20,658 transfer rows. `caller_depth` is the shortest known distance from the root. The traversal follows direct calls, cross-function branches and resolved imports. It records an indirect transfer with an empty `target`. A `fallthrough` row records execution reaching the end of a recovered extent. The traversal stops at that boundary. Code pointers in data are indexed separately so an address stored in a table does not become an invented call edge.
 
 ## Scope of the export
 
@@ -38,9 +38,9 @@ Following known targets reaches **3,970 entries**, including the root and import
 | `sdk` | 40,439 | 7,809 |
 | **Total** | **323,338** | **12,400** |
 
-Boundaries come from unwind frame description entries (FDEs), sized function symbols and verified 16-byte procedure linkage table (PLT) stubs. For each stub, the instructions identify the Global Offset Table (GOT) slot and its `JUMP_SLOT` relocation identifies the symbol. All 12,400 stubs have an indexed destination in this build. The index records 3,319 recognized switch sites and 499,115 relocated data slots pointing into module text.
+Boundaries come from unwind frame description entries (FDEs), sized function symbols and verified 16-byte procedure linkage table (PLT) stubs. For each stub, the instructions identify the Global Offset Table (GOT) slot and its `JUMP_SLOT` relocation identifies the symbol. All 12,400 stubs have an indexed destination in this build. The index records 3,728 recognized switch sites and 499,115 relocated data slots pointing into module text.
 
-Every bounded entry has been exported as both assembly and C. Within an extent, the assembly shows a `.word` directive for bytes outside the recovered control flow and identifies referenced literal data where possible. The C uses the pinned lifter's portable operations and `Cpu` guest state. Register-indirect transfers retain a runtime dispatch path. One SDK instruction, `stg x8, [x8]` at `sdk+0x63e990`, still emits an explicit unsupported-instruction trap. Instruction coverage alone does not establish behavioral equivalence.
+Every bounded entry has been exported as both assembly and C. Within an extent, the assembly shows a `.word` directive for bytes outside the recovered control flow and identifies referenced literal data where possible. The C uses the local lifter's portable operations and `Cpu` guest state. Register-indirect transfers retain a runtime dispatch path. One SDK instruction, `stg x8, [x8]` at `sdk+0x63e990`, emits an explicit unsupported-instruction trap.
 
 ## Function names
 
@@ -50,24 +50,26 @@ Every indexed entry has a display name, a module-relative address and evidence f
 | --- | ---: | --- |
 | ELF symbol | 37,761 | Dynamic symbol or verified PLT import. The explorer uses demangled C++ display names when `c++filt` is available during indexing. |
 | Reviewed alias | 68 | Build-specific labels from instruction review, including `rtld_entry`, `create_and_start_thread`, and the six byte-matched functions. |
-| Inferred alias | 174,508 | Instruction patterns, direct SDK calls, relocated init/fini arrays, or vtable slots identified from RTTI or a store of the table pointer. |
-| CFG-only alias | 111,001 | Recovered transfer structure such as a switch, a register branch or a leaf function. The game-level purpose is unknown. |
+| Inferred alias | 174,514 | Instruction patterns, direct SDK calls, relocated init/fini arrays, or vtable slots identified from RTTI or a store of the table pointer. |
+| CFG-only alias | 110,995 | Recovered transfer structure such as a switch, a register branch or a leaf function. The game-level purpose is unknown. |
 
 Reviewed aliases are keyed by the NSO build ID and function RVA. For example, `initialize_game_subsystems` at `main+0x33a560` reaches time setup, ROM mount and Npad initialization. The alias `nn_g3d_MaterialAnimObj_virtual_4_80a0` describes slot 4 of an RTTI-backed vtable. The alias `vtable_3085068_slot_2_345d44` identifies a likely slot in a table whose address is written by `main+0x345d78`. [Reviewed aliases](analysis/function-labels.json)
 
 ## Reproduce the analysis
 
-Use Python 3.11 or newer. From the repository root, activate a Python virtual environment and run the following commands. The submodule pins the NSO decoder, AArch64 lifter and runtime headers used by these exports.
+From the repository root, run the analysis with Python 3.11 or later. The standard library covers NSO decompression, index and graph construction, and C export.
 
 ```sh
-git submodule update --init
-python -m pip install -r requirements.txt
 python tools/eow.py index
 python tools/eow.py summary --out build/baseline.json
 python tools/eow.py data
 ```
 
 `index` creates `build/index.sqlite` from all five NSOs and `main.npdm`. `data` writes decompressed `text.bin`, `rodata.bin` and `data.bin` plus `layout.json` under `build/segments/<module>/<build-id>/`. The images preserve original unrelocated bytes. The layout gives the RVA and length of zero-filled BSS. The ExeFS is sufficient for this code analysis. Running game paths that read levels, models or other assets will also require the corresponding RomFS content and host implementations for the services they call.
+
+The Python listing decoder shows control transfers and common AArch64 instructions. It prints other encodings as `.word`. For full disassembly and the report's instruction-based aliases, install Capstone with `python -m pip install -r requirements.txt` before building the index. If available, `c++filt` supplies demangled C++ names. The underlying function extents and call edges are the same in both modes.
+
+The switch resolver follows bounds checks, tracks the index through the dispatch instructions, and reads entries from the verified module image. It records a register branch when the index or target cannot be established. [NSO format](https://switchbrew.org/wiki/NSO0) · [LZ4 block format](https://github.com/lz4/lz4/blob/dev/doc/lz4_Block_format.md)
 
 To inspect one function and the first two levels of outgoing transfers, run the commands below. A selector accepts a symbol, a unique alias such as `main:create_and_start_thread`, or a module-relative start address such as `main:0x360b70`. Graphviz can render the named CFG with `dot -Tsvg build/nnMain.dot -o build/nnMain.svg`.
 
@@ -95,7 +97,7 @@ Compare observable state at the same function boundary. The included test uses `
 `check_leaf.py` reads the original bytes from this build, runs them in ARM64 Unicorn and runs the generated C natively on an x86-64 host with x86-64-v3 support. Each pair gets the same register state and 4 KiB memory image. The check compares X0–X30, SP, NZCV, all 32 vector registers and the entire buffer. It also checks that ARM64 returned to the expected address. On Linux x86-64, seed 42 matched **256/256 cases**. Memory changed in 133 cases and stayed unchanged in 123. This covers that function and those inputs.
 
 ```sh
-python -m pip install ziglang==0.17.0.post0
+python -m pip install -r requirements-rebuild.txt
 python -m unittest discover -s tests -v
 python tools/check_leaf.py --cases 256 --seed 42
 ```
@@ -103,7 +105,7 @@ python tools/check_leaf.py --cases 256 --seed 42
 The following command compiled the checked-in `nnMain.c` into a Windows x64 COFF object. Linking and running it requires a guest address space, a dispatcher for indirect calls, module relocations and the invoked runtime services.
 
 ```sh
-python -m ziglang cc -target x86_64-windows-gnu -mcpu=x86_64_v3 -O1 -fno-strict-aliasing -Wno-deprecated-declarations -Ivendor/eowrecomp/runtime -c analysis/nnMain.c -o build/nnMain.obj
+python -m ziglang cc -target x86_64-windows-gnu -mcpu=x86_64_v3 -O1 -fno-strict-aliasing -Wno-deprecated-declarations -Iruntime/include -c analysis/nnMain.c -o build/nnMain.obj
 ```
 
 ## Match rebuilt AArch64 instruction bytes
@@ -113,8 +115,7 @@ Use an **AArch64 build** to match the Switch instructions. Use the x64 build and
 From the repository root, initialize the tools and build the index once.
 
 ```sh
-git submodule update --init
-python -m pip install -r requirements.txt ziglang==0.17.0.post0
+python -m pip install -r requirements-rebuild.txt
 python tools/eow.py index
 ```
 
@@ -194,9 +195,10 @@ The workflow indexes the ExeFS once and assigns address ranges to build jobs. Gr
 
 Before deployment, the workflow checks the count and checksum of every required group and exercises the public and detailed views in Chromium. The public site omits rebuilt byte streams and full relocation lists. If the compressed public site exceeds 1 GB, it retains the complete function index, graph and rebuild summaries and keeps online source listings for the entry points and comparison fixtures. Every function's assembly and C remain in the detailed HTML download. [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) · [Capstone.js](https://github.com/AlexAltea/capstone.js/releases/tag/v5.0.9)
 
-To reproduce the outputs locally, install the analysis requirements and Zig, then use empty output directories.
+To reproduce the outputs locally, install the rebuild dependencies and use empty output directories.
 
 ```sh
+python -m pip install -r requirements-rebuild.txt
 python tools/eow.py index
 python tools/pages.py build --out build/local-html
 python tools/pages_report.py build/local-html --out build/site --logs build/comparison-logs
@@ -213,4 +215,4 @@ python -m http.server 8000 --directory build/local-html
 | 4. Validate the C across more functions | Six native-ABI functions reproduce the original AArch64 bytes, including a callee of `nnMain`. The CPU-state lift also has a passing x64 differential fixture. Recover more native signatures along the `nnMain` call path, add fixtures for a switch and floating-point edge cases, and resolve the SDK `stg` path. |
 | 5. Run a Windows startup slice | Build revision-specific dispatch and relocation tables, wire the SDK services reached by startup, then link and run from the loader to `nnMain` on Windows. Compare a startup trace with the ARM64 reference before expanding to assets and rendering. |
 
-The upstream dependency has its own license and is pinned by the repository's submodule revision. [EoWRecomp](https://github.com/Nycolazs/EoWRecomp)
+The portable instruction lowering and C support headers include MIT-licensed code adapted from EoWRecomp. The files are maintained here with their original license notice. [MIT notice](licenses/EoWRecomp-MIT.txt)

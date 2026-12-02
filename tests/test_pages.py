@@ -1,6 +1,7 @@
 import argparse
 import base64
 import gzip
+from importlib.util import find_spec
 import json
 from pathlib import Path
 import sqlite3
@@ -8,6 +9,9 @@ import sys
 import tempfile
 import unittest
 import random
+
+if any(find_spec(m) is None for m in ("capstone", "elftools")):
+    raise unittest.SkipTest("requires requirements-rebuild.txt")
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from images import BASE
