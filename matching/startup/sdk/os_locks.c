@@ -47,6 +47,58 @@ void leave_critical_section(void *storage) {
         abort_with_result(&result);
 }
 
+struct Mutex {
+    uint8_t initialized;
+    uint8_t recursive;
+    int level;
+    uint32_t depth;
+    unsigned char *owner;
+    uint32_t lock;
+};
+
+_Static_assert(offsetof(struct Mutex, lock) == 0x18, "SDK mutex lock");
+
+void initialize_mutex(void *storage, bool recursive, int level) {
+    struct Mutex *mutex = storage;
+    construct_critical_section(&mutex->lock);
+    mutex->recursive = recursive;
+    mutex->level = level;
+    mutex->depth = 0;
+    mutex->owner = NULL;
+    mutex->initialized = 1;
+}
+
+void lock_mutex(void *storage) {
+    struct Mutex *mutex = storage;
+    unsigned char *thread = current_thread();
+    if (!mutex->recursive || mutex->owner != thread)
+        enter_critical_section(&mutex->lock);
+    mutex->owner = thread;
+    ++mutex->depth;
+}
+
+void unlock_mutex(void *storage) {
+    struct Mutex *mutex = storage;
+    if (--mutex->depth == 0) {
+        mutex->owner = NULL;
+        leave_critical_section(&mutex->lock);
+    }
+}
+
+void sdk_recursive_mutex_lock(struct SdkRecursiveMutex *mutex) {
+    if (!critical_section_owned_by_thread(&mutex->lock))
+        enter_critical_section(&mutex->lock);
+    if (++mutex->depth == 0)
+        abort_without_message();
+}
+
+void sdk_recursive_mutex_unlock(struct SdkRecursiveMutex *mutex) {
+    if (!critical_section_owned_by_thread(&mutex->lock))
+        abort_without_message();
+    if (--mutex->depth == 0)
+        leave_critical_section(&mutex->lock);
+}
+
 void signal_condition_variable(uint32_t *condition) {
     if (__atomic_load_n(condition, __ATOMIC_RELAXED))
         svc_signal_process_wide_key(condition, 1);

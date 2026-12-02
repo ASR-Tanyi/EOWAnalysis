@@ -29,14 +29,31 @@ static inline uint32_t thread_handle(const unsigned char *thread) {
 _Noreturn void abort_without_message(void);
 _Noreturn void abort_with_result(const uint32_t *result);
 
+static inline bool is_horizon_memory_exhaustion(uint32_t result) {
+    uint32_t code = result & 0x3fffff;
+    return code == 0xce01 || code == 0xd001 || code == 0x10801;
+}
+
 void construct_critical_section(uint32_t *lock);
 void enter_critical_section(void *lock);
 void leave_critical_section(void *lock);
+bool critical_section_owned_by_thread(const uint32_t *lock);
 void construct_condition_variable(uint32_t *condition);
 unsigned char *get_current_thread(void);
 void initialize_reader_writer_lock(void *lock);
 void sdk_mutex_lock(void *lock);
 void sdk_mutex_unlock(void *lock);
+void initialize_mutex(void *storage, bool recursive, int level);
+void lock_mutex(void *storage);
+void unlock_mutex(void *storage);
+
+struct SdkRecursiveMutex {
+    uint32_t lock;
+    uint32_t depth;
+};
+
+void sdk_recursive_mutex_lock(struct SdkRecursiveMutex *mutex);
+void sdk_recursive_mutex_unlock(struct SdkRecursiveMutex *mutex);
 void acquire_write_lock(void *lock);
 void release_write_lock(void *lock);
 

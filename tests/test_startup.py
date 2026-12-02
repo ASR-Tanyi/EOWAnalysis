@@ -40,7 +40,9 @@ class StartupTests(unittest.TestCase):
         selectors = ("rtld:0x0", "rtld:0x2010", "rtld:0x1a40", "rtld:0x1730", "rtld:0x1740", "rtld:0x1750",
                      "sdk:0x110dd0", "main:0x10", "sdk:0x149654", "sdk:0x1505b0", "sdk:0x1374d4",
                      "sdk:0x144df8", "sdk:0x144948", "sdk:0x1497fc", "sdk:0x14a230", "sdk:0x14a4b0",
-                     "sdk:0x56b220")
+                     "sdk:0x56b220", "sdk:0x1451a0", "sdk:0x1453c0", "sdk:0x1468f0",
+                     "sdk:0x86920", "sdk:0x86738", "sdk:0x113180", "sdk:0x113380", "sdk:0x113440",
+                     "sdk:0x1357d4", "sdk:0x3712f4")
         uri = (ROOT / "build/index.sqlite").as_uri() + "?mode=ro"
         with closing(sqlite3.connect(uri, uri=True)) as db:
             cls.reports = rebuild(db, ROOT / "ExeFS", cls.out, selectors, ("O1", "O2", "Os"))
@@ -456,6 +458,245 @@ class StartupTests(unittest.TestCase):
                 self.assertEqual(seen, [lock, unlock, second, lock, unlock, added, lock, unlock, first, lock])
                 self.assertTrue(held)
                 self.assertEqual(bytes(uc.mem_read(registry, 4)), bytes(4))
+
+    def test_process_heap_uses_best_fit_and_coalesces_growth(self):
+        current, enter, leave, resize = (SDK + rva for rva in (0x647700, 0x64a810, 0x64a830, 0x64b5e0))
+        heap, thread, output, head = DATA + 0x1000, DATA + 0x200, DATA + 0x100, DATA + 0x18
+        locks = [(enter, thread + 0x1a8), (enter, DATA + 0x28),
+                 (leave, DATA + 0x28), (leave, thread + 0x1a8)]
+
+        def run(rva, filename, free, size, request, kernel_result):
+            uc = self.sdk_cpu(rva, filename, (current, enter, leave, resize))
+            uc.mem_map(heap, 0x8000)
+            uc.mem_write(heap, b"\x91" * 0x8000)
+            blocks = [heap + offset for offset, _ in free]
+            uc.mem_write(DATA, struct.pack("<5Q", heap, size, 0x1000, blocks[-1], blocks[0]))
+            for prev, address, nxt, (_, length) in zip([head, *blocks], blocks, [*blocks[1:], head], free):
+                uc.mem_write(address, struct.pack("<3Q", prev, nxt, length))
+            uc.mem_write(output, struct.pack("<Q", 0xca11))
+            allocate = rva == 0x1453c0
+            args = (DATA, output, request) if allocate else (DATA, request)
+            for reg, value in zip(ARGS, args):
+                uc.reg_write(reg, value)
+            calls = []
+
+            def on_call(cpu, address, size, user_data):
+                if address == current:
+                    cpu.reg_write(ARGS[0], thread)
+                elif address in (enter, leave):
+                    calls.append((address, cpu.reg_read(ARGS[0])))
+                elif address == resize:
+                    implementation, base_out, requested = (cpu.reg_read(reg) for reg in ARGS[:3])
+                    calls.append((address, implementation, requested))
+                    cpu.mem_write(base_out, struct.pack("<Q", heap if not kernel_result else 0))
+                    cpu.reg_write(ARGS[0], kernel_result)
+                else:
+                    return
+                cpu.reg_write(registers.UC_ARM64_REG_PC, cpu.reg_read(registers.UC_ARM64_REG_LR))
+
+            uc.hook_add(UC_HOOK_CODE, on_call)
+            uc.emu_start(SDK + rva, STOP, count=2000)
+            self.assertEqual(uc.reg_read(registers.UC_ARM64_REG_PC), STOP)
+            return uc.reg_read(ARGS[0]), calls, bytes(uc.mem_read(DATA, 0x108)), bytes(uc.mem_read(heap, 0x8000))
+
+        ranges = [(0, 0x2000), (0x3000, 0x1000)]
+        cases = [
+            (0x1451a0, ranges, 0x4000, 0x5000, 0, 0, True),
+            (0x1451a0, ranges, 0x4000, 0x5000, 0x1003, 0x1003, True),
+            (0x1451a0, ranges, 0x4000, 0x3000, 0, 0, True),
+            (0x1451a0, ranges, 0x4000, 0x2000, 0, 0x803, False),
+            (0x1453c0, [(0, 0x3000), (0x5000, 0x2000)], 0x7000, 0x1000, 0, 0, False),
+            (0x1453c0, ranges, 0x4000, 0x3000, 0, 0x1003, False),
+        ]
+        for rva, free, size, request, kernel_result, status, calls_kernel in cases:
+            with self.subTest(rva=hex(rva), request=hex(request), kernel_result=hex(kernel_result)):
+                original = run(rva, "original.bin", free, size, request, kernel_result)
+                self.assertEqual(run(rva, "rebuilt.bin", free, size, request, kernel_result), original)
+                result, calls, state, memory = original
+                self.assertEqual(result, status)
+                expected_calls = [*locks[:2], (resize, DATA + 0x2c, request), *locks[2:]] if calls_kernel else locks
+                self.assertEqual(calls, expected_calls)
+                if rva == 0x1453c0 and status == 0:
+                    self.assertEqual(struct.unpack_from("<Q", state, 0x100)[0], heap + 0x5000)
+                    self.assertEqual(struct.unpack_from("<Q", memory, 0x6010)[0], 0x1000)
+                elif rva == 0x1451a0 and request == 0x5000 and status == 0:
+                    self.assertEqual(struct.unpack_from("<Q", memory, 0x3010)[0], 0x2000)
+                    self.assertEqual(memory[0x4000:0x4018], bytes(0x18))
+
+    def test_vamm_range_insertion_matches_rotations_and_duplicates(self):
+        keys = (60, 30, 50, 40, 90, 70, 10, 20, 80, 100, 85, 58, 57, 59, 50)
+        entry, nodes = SDK + 0x1468f0, DATA + 0x100
+
+        def trace(filename):
+            uc = self.sdk_cpu(0x1468f0, filename, ())
+            snapshots = []
+            for i, key in enumerate(keys):
+                node = nodes + i * 0x30
+                uc.mem_write(node, struct.pack("<6Q", 0, 0, 0, 0x7c00000000, key << 12, 0x1000))
+                uc.reg_write(ARGS[0], DATA)
+                uc.reg_write(ARGS[1], node)
+                uc.reg_write(registers.UC_ARM64_REG_LR, STOP)
+                uc.emu_start(entry, STOP, count=1000)
+                self.assertEqual(uc.reg_read(registers.UC_ARM64_REG_PC), STOP)
+                snapshots.append(bytes(uc.mem_read(DATA, 0x100 + len(keys) * 0x30)))
+            return snapshots
+
+        original = trace("original.bin")
+        self.assertEqual(trace("rebuilt.bin"), original)
+        self.assertEqual(original[-1][:-0x30], original[-2][:-0x30])
+
+    def test_tinymt_seed_mixing_and_zero_state_repair(self):
+        finalize = SDK + 0x6460a0
+
+        def run(rva, filename, words, initial):
+            uc = self.sdk_cpu(rva, filename, (finalize,))
+            seed = DATA + 0x100
+            uc.mem_write(DATA, struct.pack("<4I", *initial))
+            if words:
+                values = [(0xdeadbeef * (i + 1)) & 0xffffffff for i in range(words)]
+                uc.mem_write(seed, struct.pack(f"<{words}I", *values))
+            for reg, value in zip(ARGS, (DATA, seed if words else 0, words)):
+                uc.reg_write(reg, value)
+
+            def on_call(cpu, address, size, user_data):
+                if address == finalize:
+                    self.assertEqual(cpu.reg_read(ARGS[0]), DATA)
+                    cpu.reg_write(registers.UC_ARM64_REG_PC, cpu.reg_read(registers.UC_ARM64_REG_LR))
+
+            uc.hook_add(UC_HOOK_CODE, on_call)
+            uc.emu_start(SDK + rva, STOP, count=10000)
+            self.assertEqual(uc.reg_read(registers.UC_ARM64_REG_PC), STOP)
+            return bytes(uc.mem_read(DATA, 16))
+
+        cases = [(0x86920, words, (0, 0, 0, 0)) for words in (0, 1, 4, 7, 8, 17)]
+        cases += [(0x86738, 0, state) for state in ((0, 0, 0, 0), (0x80000000, 0, 0, 0), (1, 2, 3, 4))]
+        for rva, words, state in cases:
+            with self.subTest(rva=hex(rva), words=words, state=state):
+                original = run(rva, "original.bin", words, state)
+                self.assertEqual(run(rva, "rebuilt.bin", words, state), original)
+                self.assertNotEqual(original, bytes(16))
+
+    def test_unit_heap_aligns_and_extends_its_free_chain(self):
+        init = SDK + 0x649b80
+        header, start, end = DATA + 0xa00, DATA + 0x120, DATA + 0x200
+
+        def trace(filename):
+            page = b"\xa5" * 0x1000
+            calls = [(0x113180, (DATA + 0x103, 0x110, 0x18, 0x20, 4, 0, header)),
+                     (0x113440, (header,)), (0x113380, (header, 0x60))]
+            snapshots = []
+            for rva, args in calls:
+                uc = self.sdk_cpu(rva, filename, (init,))
+                uc.mem_write(DATA, page)
+                for reg, value in zip(ARGS, args):
+                    uc.reg_write(reg, value)
+
+                def on_call(cpu, address, size, user_data):
+                    if address == init:
+                        ptr, magic, begin, limit, options = (cpu.reg_read(reg) for reg in ARGS[:5])
+                        self.assertEqual((ptr, magic, begin, limit, options), (header, 0x554e5448, start, end, 4))
+                        cpu.mem_write(ptr, struct.pack("<I", magic))
+                        cpu.mem_write(ptr + 0x30, struct.pack("<QQ", begin, limit))
+                        cpu.mem_write(ptr + 0x60, bytes([options]))
+                        cpu.reg_write(registers.UC_ARM64_REG_PC, cpu.reg_read(registers.UC_ARM64_REG_LR))
+
+                uc.hook_add(UC_HOOK_CODE, on_call)
+                uc.emu_start(SDK + rva, STOP, count=1000)
+                self.assertEqual(uc.reg_read(registers.UC_ARM64_REG_PC), STOP)
+                if rva != 0x113380:
+                    returned = header if rva == 0x113180 else start
+                    self.assertEqual(uc.reg_read(ARGS[0]), returned)
+                page = bytes(uc.mem_read(DATA, 0x1000))
+                snapshots.append(page)
+            return snapshots
+
+        original = trace("original.bin")
+        self.assertEqual(trace("rebuilt.bin"), original)
+        page = original[-1]
+        self.assertEqual(struct.unpack_from("<Q", page, 0xa38)[0], end + 0x60)
+        self.assertEqual(struct.unpack_from("<QQII", page, 0xa68), (start + 0x20, 0x20, 0x20, 1))
+        for offset in range(0x140, 0x240, 0x20):
+            self.assertEqual(struct.unpack_from("<Q", page, offset)[0], DATA + offset + 0x20)
+        self.assertEqual(struct.unpack_from("<Q", page, 0x240)[0], 0)
+
+    def test_central_heap_chooses_backing_and_preserves_failure_path(self):
+        reserve, free, physical, construct, initialize, destroy = (
+            SDK + rva for rva in (0x64a070, 0x64a0c0, 0x64a0f0, 0x64a610, 0x64a560, 0x64a620))
+        first, second = 0x18000008, 0x18008008
+        backing, options = 0x18001003, 8
+        supplied_calls = [(construct, 0x18002000), (initialize, 0x18002000, 0x18002000, 0x1000, 0, 1)]
+        virtual_calls = [(reserve, 0x2000), (free, first, 0x2000), (reserve, 0x3000),
+                         (physical, 0x18009000, 0xa40, 3), (construct, 0x18009000),
+                         (initialize, 0x18009000, 0x18009000, 0x3000, 1, 1)]
+        cases = [
+            (backing, 0, supplied_calls, (0x18002000, 0, options, 0x18002000, 0x18003000)),
+            (0, 0, virtual_calls, (0x18009000, 1, options, second, second + 0x3000)),
+            (backing, 12, [*supplied_calls, (destroy, 0x18002000)],
+             (0x18002000, 0x5a, options, 0x18002000, 0x18003000)),
+        ]
+        for memory, result, expected_calls, layout in cases:
+            for filename in ("original.bin", "rebuilt.bin"):
+                with self.subTest(memory=hex(memory), result=result, filename=filename):
+                    uc = self.sdk_cpu(0x1357d4, filename, (reserve, free, physical, construct, initialize, destroy))
+                    uc.mem_write(DATA + 8, b"\x5a")
+                    for reg, value in zip(ARGS, (DATA, memory, 0x2000, options)):
+                        uc.reg_write(reg, value)
+                    calls = []
+                    virtual_regions = iter((first, second))
+                    arg_counts = {free: 2, physical: 3, construct: 1, initialize: 5, destroy: 1}
+
+                    def on_call(cpu, address, size, user_data):
+                        if address == reserve:
+                            calls.append((address, cpu.reg_read(ARGS[1])))
+                            cpu.mem_write(cpu.reg_read(ARGS[0]), struct.pack("<Q", next(virtual_regions)))
+                        elif address in arg_counts:
+                            calls.append((address, *(cpu.reg_read(reg) for reg in ARGS[:arg_counts[address]])))
+                        else:
+                            return
+                        cpu.reg_write(ARGS[0], result if address == initialize else 0)
+                        cpu.reg_write(registers.UC_ARM64_REG_PC, cpu.reg_read(registers.UC_ARM64_REG_LR))
+
+                    uc.hook_add(UC_HOOK_CODE, on_call)
+                    uc.emu_start(SDK + 0x1357d4, STOP, count=2000)
+                    self.assertEqual(uc.reg_read(registers.UC_ARM64_REG_PC), STOP)
+                    self.assertEqual(uc.reg_read(ARGS[0]), result)
+                    self.assertEqual(calls, expected_calls)
+                    self.assertEqual(struct.unpack("<QB3xIQQ", uc.mem_read(DATA, 0x20)), layout)
+
+    def test_error_context_work_buffer_matches_heap_and_series_layout(self):
+        memset, unit, exp, attach, slots = (SDK + rva for rva in (0x643a10, 0x649a70, 0x647150, 0x655550, 0xb67e68))
+        buffer = DATA + 0x1000
+        counts = {memset: 3, unit: 6, exp: 3, attach: 2}
+
+        def run(filename):
+            uc = self.sdk_cpu(0x3712f4, filename, (memset, unit, exp, attach, slots))
+            uc.mem_map(buffer, 0xb000)
+            uc.mem_write(buffer, b"\x7f" * 0xb000)
+            uc.mem_write(slots, struct.pack("<3Q", 0x18000000, 0x18001000, 0x18002000))
+            uc.reg_write(ARGS[0], buffer)
+            calls = []
+
+            def on_call(cpu, address, size, user_data):
+                if address not in counts:
+                    return
+                args = tuple(cpu.reg_read(reg) for reg in ARGS[:counts[address]])
+                if address == attach:
+                    args = (args[0], *struct.unpack("<4Q", cpu.mem_read(args[1], 32)))
+                calls.append((address, *args))
+                if address == memset:
+                    cpu.mem_write(args[0], bytes([args[1] & 0xff]) * args[2])
+                cpu.reg_write(ARGS[0], args[0])
+                cpu.reg_write(registers.UC_ARM64_REG_PC, cpu.reg_read(registers.UC_ARM64_REG_LR))
+
+            uc.hook_add(UC_HOOK_CODE, on_call)
+            uc.emu_start(SDK + 0x3712f4, STOP, count=3000)
+            self.assertEqual(uc.reg_read(registers.UC_ARM64_REG_PC), STOP)
+            return calls, bytes(uc.mem_read(buffer, 0xb000))
+
+        original = run("original.bin")
+        self.assertEqual(run("rebuilt.bin"), original)
+        self.assertEqual(original[0][-1], (attach, buffer + 0x10c0, buffer + 0x40, 16, buffer + 0x2c0, 64))
+        self.assertEqual(original[1][0x1100:0x1108], struct.pack("<I", 8) + b"\x7f" * 4)
 
     def test_self_relocations_match_the_original(self):
         def relocate(payload, dynamic_rva, compiled):

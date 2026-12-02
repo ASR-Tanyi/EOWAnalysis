@@ -105,7 +105,14 @@
       "0x56ed90": ["unlock_quick_exit_callbacks", "The quick-exit loop uses this branch to unlock before invoking each callback."],
       "0x5b15a0": ["lock_libc_mutex", "Tail-branches to the SDK mutex lock import."],
       "0x5b15b0": ["unlock_libc_mutex", "Tail-branches to the SDK mutex unlock import."],
-      "0x5b1600": ["exit_libc_process", "The libc _Exit function calls this non-returning wrapper for nnosExitProcess."]
+      "0x5b1600": ["exit_libc_process", "The libc _Exit function calls this non-returning wrapper for nnosExitProcess."],
+      "0x145bec": ["initialize_vamm_allocator", "Maps the first 4 KiB of range-metadata storage, creates a unit heap and inserts the metadata reservation and the alias-range end sentinel."],
+      "0x1468f0": ["insert_vamm_range", "Orders nodes by the base at +0x20, skips duplicate bases and rebalances the red-black tree using the color at +0x18."],
+      "0x146b90": ["allocate_vamm_range", "Allocates a node from the unit heap, then maps and extends the pool by a page when it is empty."],
+      "0x1754a4": ["svc_set_heap_size", "Executes Horizon SVC 0x01 and writes the returned heap base in x1 through the saved x0 pointer."],
+      "0x17568c": ["svc_map_physical_memory", "Executes Horizon SVC 0x2c with the destination address and size. The VAMM metadata pool uses it to back its unit heap."],
+      "0x3712f4": ["initialize_error_context_work_buffer", "Initializes 16 context series, creates unit and expandable heaps, and attaches storage for the series array."],
+      "0x371560": ["handle_error_context_hipc_error", "Extracts a descriptor from the result and forwards it to ContextApiImpl when the writer has been initialized."]
     }
   }
 }

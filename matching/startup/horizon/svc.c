@@ -1,5 +1,21 @@
 #include "../include/startup.h"
 
+uint32_t svc_set_heap_size(uintptr_t *base, size_t size) {
+    uintptr_t *volatile out = base;
+    register uintptr_t x0 __asm__("x0") = (uintptr_t)base;
+    register size_t x1 __asm__("x1") = size;
+    __asm__ volatile("svc #0x01" : "+r"(x0), "+r"(x1) : : "memory", "cc");
+    *out = x1;
+    return (uint32_t)x0;
+}
+
+uint32_t svc_map_physical_memory(uintptr_t address, size_t size) {
+    register uintptr_t x0 __asm__("x0") = address;
+    register size_t x1 __asm__("x1") = size;
+    __asm__ volatile("svc #0x2c" : "+r"(x0) : "r"(x1) : "memory", "cc");
+    return (uint32_t)x0;
+}
+
 uint32_t svc_get_thread_priority(int32_t *priority, uint32_t handle) {
     int32_t *volatile out = priority;
     register uintptr_t x0 __asm__("x0") = (uintptr_t)priority;
