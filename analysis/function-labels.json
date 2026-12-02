@@ -2,33 +2,42 @@
   "rtld": {
     "build_id": "7ad52a1ced5e59626eb0e863b00169b0c0254611",
     "functions": {
-      "0x0": ["rtld_entry", "The NSO entry clears loader BSS, relocates the loader, then calls nn::init::Start at rtld+0x88."],
+      "0x0": ["rtld_entry", "Zero x0 starts the loader and reaches nn::init::Start. Nonzero x0 uses the relocated SDK exception-handler slot at rtld+0x41d0 or calls the SVC 0x28 wrapper."],
       "0x100": ["initialize_module_loader", "The entry passes the loader base and dynamic table. This routine sets up module lists, finds MOD0 headers and prepares loaded modules."],
+      "0xfe0": ["find_module_header", "Queries the text and read-only mappings, extracts the header offsets, and checks the computed MOD0 magic before returning the header and metadata."],
       "0x11f0": ["apply_module_relative_relocations", "Applies R_AARCH64_RELATIVE records with the module base at rtld+0x126c and walks DT_RELR and DT_RELRSZ tags."],
       "0x13b0": ["report_loader_failure", "Measures the message with rtld+0x20e0, outputs it through SVC 0x27, then tail-branches to SVC 0x26."],
       "0x13f0": ["lookup_module_symbol", "Computes ELF or GNU string hashes, indexes the module's symbol table and compares the candidate names."],
       "0x15e0": ["lookup_global_symbol", "Walks the module list and calls rtld+0x13f0, returning a defined symbol's value plus the module base."],
-      "0x1670": ["run_module_init_callbacks", "Passed to nn::init::Start as x3. Walks the module list and invokes each non-null callback at +0x40."],
-      "0x16e0": ["run_module_fini_callbacks", "Passed to nn::init::Start as x4. Walks the module list and invokes non-null callbacks at +0x48."],
+      "0x1670": ["run_module_init_callbacks", "Passed to nn::init::Start as x3. Walks the automatic module list in reverse, invoking DT_INIT through +0x40 and skipping the loader's own first entry."],
+      "0x16e0": ["run_module_fini_callbacks", "Passed to nn::init::Start as x4. Walks the automatic module list forward, invoking DT_FINI through +0x48."],
       "0x1730": ["get_early_sdk_callback", "Returns rtld+0x1a18 in x0. The entry passes it as x2 to nn::init::Start."],
       "0x1740": ["get_module_init_callback", "Returns rtld+0x1670 in x0. The entry passes it as x3 to nn::init::Start."],
       "0x1750": ["get_module_fini_callback", "Returns rtld+0x16e0 in x0. The entry passes it as x4 to nn::init::Start."],
+      "0x1760": ["resolve_plt_jump_slot", "Uses the module and 32-bit relocation index from the PLT trampoline, looks up the symbol, writes the slot and returns its target."],
+      "0x1930": ["module_rodata_has_offset_word", "Used by find_module_header to recognize the read-only header variant. Returns false for first words 0, 0xea000000 and 0x14000002."],
+      "0x19a4": ["resolve_plt_trampoline", "The PLT resolver saves integer and SIMD argument registers, resolves the GOT slot through rtld+0x1760 and tail-branches to the resulting address."],
       "0x1a18": ["set_loader_ready_flag", "The x2 callback from rtld+0x1730 writes 1 at rtld+0x5000, which the nonzero-x0 entry path tests."],
       "0x1a40": ["apply_loader_self_relocations", "Called with the loader base and its dynamic table. Applies R_AARCH64_RELATIVE and decodes RELR bitmaps to add the loader base to relocated slots."],
+      "0x1ea0": ["module_fini", "The loader's DT_FINI entry finalizes registered exit handlers for its DSO handle, then walks its fini array in reverse."],
+      "0x1f00": ["finalize_module_atexit", "Scans 24-byte entries backward, calls destructors whose DSO handle matches, and recurses over newly appended entries."],
       "0x1fb8": ["svc_set_memory_permission", "Executes Horizon SVC 0x02."],
       "0x1fc0": ["svc_set_memory_attribute", "Executes Horizon SVC 0x03."],
       "0x1fc8": ["svc_query_memory", "Executes Horizon SVC 0x06 and stores the returned w1 through the original x1 pointer."],
       "0x1fe0": ["svc_break", "Executes Horizon SVC 0x26, including from the loader failure path."],
       "0x1fe8": ["svc_output_debug_string", "Executes Horizon SVC 0x27 with the message pointer and length."],
+      "0x1ff0": ["svc_return_from_exception", "Executes Horizon SVC 0x28. The unhandled exception path supplies result 0xf801."],
       "0x2000": ["branch_to_move_bytes", "A single unconditional branch to the byte mover at rtld+0x2200."],
       "0x2010": ["fill_bytes", "Fills the x2-byte buffer at x0 with the low byte of w1. The loader entry uses it to clear BSS."],
       "0x20e0": ["c_string_length", "Finds the first zero byte and returns its distance from x0. The failure reporter uses this for the message length."],
-      "0x2200": ["move_bytes", "Copies x2 bytes from x1 to x0. The large-copy path chooses direction based on the distance between source and destination."]
+      "0x2200": ["move_bytes", "Copies x2 bytes from x1 to x0. The large-copy path chooses direction based on the distance between source and destination."],
+      "0x2440": ["compare_c_strings", "Compares NUL-terminated strings and returns the difference of the first unequal unsigned bytes. Both ELF hash lookup paths use it."]
     }
   },
   "main": {
     "build_id": "9f221e1afa65ba5443e955158ab97da871e5e41f",
     "functions": {
+      "0x260": ["finalize_module_atexit", "Called from the DT_FINI function. Runs matching DSO exit handlers in reverse registration order."],
       "0x8dba0": ["finalize_scalable_font_resources", "Releases font work buffers and calls ScalableFontEngine::FinalizeOtfKerningTable and Finalize during nnMain teardown."],
       "0xbde10": ["set_nonnegative_field_19c", "The byte-matched setter clamps the float to zero if negative and sets dirty bit 0x40 at +0x198 when +0x19c changes."],
       "0xbde3c": ["set_dirty_field_1a0", "The byte-matched setter writes a changed float to +0x1a0 and sets dirty bit 0x04 at +0x198."],
@@ -42,9 +51,31 @@
       "0x359018": ["create_and_start_thread", "Allocates the thread object and aligned stack, calls nn::os::CreateThread, optionally sets the core mask and tail-calls StartThread."],
       "0x35b60c": ["swap_callable_storage", "Swaps the +0x20 pointers. Inline payload cases invoke virtual slots +0x18 and +0x20 to move and destroy the stored callable."],
       "0x360050": ["release_reference_counted_members", "Atomically decrements counts for several pointer fields, calls virtual cleanup when the counts reach their tested thresholds, and clears the fields."],
+      "0x360b44": ["allocate_thread_local_memory", "nninitStartup registers it as the TLS allocation callback. It forwards size and alignment to the startup StandardAllocator."],
+      "0x360b58": ["free_thread_local_memory", "nninitStartup registers it as the TLS deallocation callback. It forwards non-null pointers to the startup StandardAllocator."],
       "0x2362258": ["delete_binary_tree", "The byte-matched function recurses on the two pointers at +0 and +8 and tail-calls operator delete for each non-null node."],
       "0x2707990": ["wake_and_dispose_worker", "Notifies two condition variables, waits on the worker thread and releases allocations during nnMain cleanup."],
       "0x27474a4": ["stop_notification_worker", "Disables operation-mode, performance-mode and resume notifications, signals the event, joins the thread and finalizes its state."]
+    }
+  },
+  "subsdk0": {
+    "build_id": "d6ad4f66925e3458f012915646501b4d46ed9508",
+    "functions": {
+      "0x260": ["finalize_module_atexit", "Called from the DT_FINI function. Runs matching DSO exit handlers in reverse registration order."]
+    }
+  },
+  "subsdk1": {
+    "build_id": "a4108e77b80cd0a9221b085a8e2c42d4efaad583",
+    "functions": {
+      "0x270": ["finalize_module_atexit", "Called from the DT_FINI function. Runs matching DSO exit handlers in reverse registration order."]
+    }
+  },
+  "sdk": {
+    "build_id": "aa65d75ae1f61b1a2276f52a59f07d42836000a9",
+    "functions": {
+      "0x650": ["finalize_module_atexit", "Called from the DT_FINI function. Runs matching DSO exit handlers in reverse registration order."],
+      "0x1754dc": ["svc_query_memory", "Executes Horizon SVC 0x06 and writes the returned page information through the input pointer."],
+      "0x17566c": ["svc_get_info", "Executes Horizon SVC 0x29 and stores the 64-bit result returned in x1 through the original x0 pointer."]
     }
   }
 }

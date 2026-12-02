@@ -1,0 +1,229 @@
+from contextlib import closing
+import importlib.util
+from pathlib import Path
+import sqlite3
+import struct
+import sys
+import tempfile
+import unittest
+
+from elftools.elf.elffile import ELFFile
+from unicorn import Uc, UC_ARCH_ARM64, UC_HOOK_CODE, UC_MODE_ARM
+from unicorn import arm64_const as registers
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from images import BASE, ROOT, Image
+from match_startup import rebuild
+
+
+RTLD = BASE["rtld"]
+ARGS = tuple(getattr(registers, f"UC_ARM64_REG_X{i}") for i in range(30))
+STACK = 0x10010000
+DATA = 0x10020000
+STOP = RTLD + 0xe000
+EXCEPTION_HANDLER = BASE["sdk"] + 0x14a5b8
+
+
+@unittest.skipUnless(importlib.util.find_spec("ziglang") and (ROOT / "build/index.sqlite").is_file(),
+                     "requires ziglang and the ExeFS index")
+class StartupTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        temp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(temp.cleanup)
+        cls.out = Path(temp.name)
+        cls.image = Image(ROOT / "ExeFS", "rtld")
+        selectors = ("rtld:0x0", "rtld:0x2010", "rtld:0x1a40", "rtld:0x1730", "rtld:0x1740", "rtld:0x1750",
+                     "sdk:0x110dd0", "main:0x10")
+        uri = (ROOT / "build/index.sqlite").as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(uri, uri=True)) as db:
+            cls.reports = rebuild(db, ROOT / "ExeFS", cls.out, selectors, ("O1", "O2", "Os"))
+
+    def cpu(self, rva, compiled):
+        uc = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
+        uc.mem_map(RTLD, 0x10000)
+        uc.mem_write(RTLD, bytes(self.image.nso.image))
+        uc.mem_map(STACK - 0x10000, 0x10000)
+        uc.reg_write(registers.UC_ARM64_REG_SP, STACK)
+        uc.reg_write(registers.UC_ARM64_REG_LR, STOP)
+        if compiled:
+            with (self.out / "rtld" / f"{rva:x}" / "rebuilt.elf").open("rb") as file:
+                elf = ELFFile(file)
+                for name in (".text", ".rodata", ".got"):
+                    section = elf.get_section_by_name(name)
+                    if section is not None:
+                        uc.mem_write(section["sh_addr"], section.data())
+        return uc
+
+    def entry_trace(self, compiled, exception, ready, slot):
+        uc = self.cpu(0, compiled)
+        page = EXCEPTION_HANDLER & ~0xfff
+        uc.mem_map(page, 0x1000)
+        uc.mem_write(RTLD + 0x5000, struct.pack("<I", ready))
+        uc.mem_write(RTLD + 0x41d0, struct.pack("<Q", slot))
+        uc.mem_write(RTLD + 0x5010, b"\xff" * 0x108)
+        for i, reg in enumerate(ARGS):
+            uc.reg_write(reg, 0x1000 + i)
+        uc.reg_write(ARGS[0], exception)
+        uc.reg_write(ARGS[1], 0xfedcba9800000066)
+
+        seen = []
+        helpers = {
+            RTLD + 0x2010: ("fill_bytes", 3, None),
+            RTLD + 0x1a40: ("apply_loader_self_relocations", 2, None),
+            RTLD + 0x100: ("initialize_module_loader", 2, None),
+            RTLD + 0x1730: ("get_early_sdk_callback", 0, RTLD + 0x1a18),
+            RTLD + 0x1740: ("get_module_init_callback", 0, RTLD + 0x1670),
+            RTLD + 0x1750: ("get_module_fini_callback", 0, RTLD + 0x16e0),
+        }
+
+        def hook(cpu, address, size, user_data):
+            if address in helpers:
+                name, count, result = helpers[address]
+                values = tuple(cpu.reg_read(reg) for reg in ARGS[:count])
+                seen.append((name, values))
+                if name == "fill_bytes":
+                    dest, byte, n = values
+                    cpu.mem_write(dest, bytes([byte]) * n)
+                if result is not None:
+                    cpu.reg_write(ARGS[0], result)
+                cpu.reg_write(registers.UC_ARM64_REG_PC, cpu.reg_read(registers.UC_ARM64_REG_LR))
+            elif address == RTLD + 0x2530:
+                seen.append(("sdk_start", tuple(cpu.reg_read(reg) for reg in ARGS[:5])))
+                cpu.emu_stop()
+            elif address == RTLD + 0x1ff0:
+                seen.append(("svc_return_from_exception", (cpu.reg_read(ARGS[0]),)))
+                cpu.emu_stop()
+            elif address == EXCEPTION_HANDLER:
+                seen.append(("exception_handler", tuple(cpu.reg_read(reg) for reg in ARGS),
+                             cpu.reg_read(registers.UC_ARM64_REG_SP)))
+                cpu.emu_stop()
+
+        uc.hook_add(UC_HOOK_CODE, hook)
+        uc.emu_start(RTLD, STOP, count=1000)
+        return seen, bytes(uc.mem_read(RTLD + 0x5010, 0x108))
+
+    def test_entry_boot_and_exception_transfers(self):
+        original = self.entry_trace(False, 0, 0, 0)
+        self.assertEqual(original, self.entry_trace(True, 0, 0, 0))
+        self.assertEqual(original[0][0], ("fill_bytes", (RTLD + 0x5010, 0, 0x108)))
+        self.assertEqual(original[0][-1],
+                         ("sdk_start", (0x66, RTLD + 0x6000, RTLD + 0x1a18, RTLD + 0x1670, RTLD + 0x16e0)))
+        self.assertEqual(original[1], bytes(0x108))
+        for ready, slot in ((0, EXCEPTION_HANDLER), (1, 0), (1, EXCEPTION_HANDLER)):
+            with self.subTest(ready=ready, slot=slot):
+                trace, _ = original = self.entry_trace(False, 3, ready, slot)
+                self.assertEqual(original, self.entry_trace(True, 3, ready, slot))
+                if ready and slot:
+                    self.assertEqual(trace[0][0], "exception_handler")
+                    self.assertEqual(trace[0][1][:2], (3, 0xfedcba9800000066))
+                    self.assertEqual(trace[0][2], STACK)
+                else:
+                    self.assertEqual(trace, [("svc_return_from_exception", (0xf801,))])
+
+    def test_callback_getters_are_exact(self):
+        getters = {"rtld+0x1730", "rtld+0x1740", "rtld+0x1750"}
+        for report in self.reports:
+            if report["function"] in getters:
+                self.assertTrue(any(c["exact"] for c in report["candidates"]), report["function"])
+
+    def test_sdk_handoff_is_exact(self):
+        report = next(report for report in self.reports if report["function"] == "sdk+0x110dd0")
+        self.assertTrue(any(c["exact"] for c in report["candidates"]))
+
+    def test_module_init_keeps_stack_arguments_and_constructor_order(self):
+        folder = self.out / "main" / "10"
+        base = BASE["main"]
+        slots = base + 0x3449348
+        state = base + 0x344f000
+        init_dso = base + 0x2833e00
+        protect_relro = base + 0x2833e10
+        dso_args = tuple(DATA + 16 * i for i in range(21))
+        permutation = (10, 11, 12, 13, 14, 15, 17, 18, 20, 19, 9, 16, 8, 7, 6, 5, 4, 3, 2, 1, 0)
+        relro_args = tuple(DATA + 16 * i for i in range(21, 26))
+        constructors = (DATA + 0x200, DATA + 0x210)
+
+        def trace(path, initial, result):
+            uc = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
+            for page in (base, slots & ~0xfff, state, init_dso & ~0xfff, DATA, STACK - 0x1000):
+                uc.mem_map(page, 0x1000)
+            uc.mem_write(base + 0x10, path.read_bytes())
+            uc.mem_write(slots, struct.pack("<21Q", *dso_args))
+            uc.mem_write(base + 0x34493f0, struct.pack("<7Q", *relro_args, DATA + 16, DATA))
+            uc.mem_write(state, struct.pack("<I", initial))
+            uc.mem_write(DATA, struct.pack("<2Q", *constructors))
+            uc.reg_write(registers.UC_ARM64_REG_SP, STACK)
+            uc.reg_write(registers.UC_ARM64_REG_LR, base + 0xff0)
+            seen = []
+
+            def on_call(cpu, address, size, user_data):
+                if address == init_dso:
+                    sp = cpu.reg_read(registers.UC_ARM64_REG_SP)
+                    stack_args = struct.unpack("<13Q", cpu.mem_read(sp, 13 * 8))
+                    seen.append((address, tuple(cpu.reg_read(reg) for reg in ARGS[:8]) + stack_args))
+                    cpu.reg_write(ARGS[0], result)
+                elif address == protect_relro:
+                    seen.append((address, tuple(cpu.reg_read(reg) for reg in ARGS[:5])))
+                elif address in constructors:
+                    seen.append(address)
+                else:
+                    return
+                cpu.reg_write(registers.UC_ARM64_REG_PC, cpu.reg_read(registers.UC_ARM64_REG_LR))
+
+            uc.hook_add(UC_HOOK_CODE, on_call)
+            uc.emu_start(base + 0x10, base + 0xff0, count=1000)
+            self.assertEqual(uc.reg_read(registers.UC_ARM64_REG_PC), base + 0xff0)
+            return seen, struct.unpack("<I", uc.mem_read(state, 4))[0]
+
+        libc = (init_dso, tuple(dso_args[i] for i in permutation))
+        setup = [(protect_relro, relro_args), *constructors]
+        for initial, result, expected in ((0, 2, [libc, *setup]), (0, 1, [libc]), (2, 0, setup)):
+            with self.subTest(initial=initial, result=result):
+                for filename in ("original.bin", "rebuilt.bin"):
+                    self.assertEqual(trace(folder / filename, initial, result), (expected, initial or result))
+
+    def test_fill_bytes_at_all_alignments(self):
+        data = bytes((i * 23) % 256 for i in range(512))
+        for compiled in (False, True):
+            uc = self.cpu(0x2010, compiled)
+            uc.mem_map(DATA, 0x1000)
+            for offset in range(8):
+                for size in (0, 1, 2, 3, 6, 7, 8, 9, 24, 25, 31, 32, 64, 65, 127, 128, 255):
+                    with self.subTest(compiled=compiled, offset=offset, size=size):
+                        uc.mem_write(DATA, data)
+                        for reg, value in zip(ARGS, (DATA + offset, 0x1a5, size)):
+                            uc.reg_write(reg, value)
+                        uc.emu_start(RTLD + 0x2010, STOP, count=1000)
+                        self.assertEqual(uc.reg_read(ARGS[0]), DATA + offset)
+                        self.assertEqual(bytes(uc.mem_read(DATA, len(data))),
+                                         data[:offset] + b"\xa5" * size + data[offset + size:])
+
+    def test_self_relocations_match_the_original(self):
+        def relocate(payload, dynamic_rva, compiled):
+            uc = self.cpu(0x1a40, compiled)
+            uc.mem_map(DATA, 0x10000)
+            uc.mem_write(DATA, payload)
+            uc.reg_write(ARGS[0], DATA)
+            uc.reg_write(ARGS[1], DATA + dynamic_rva)
+            uc.emu_start(RTLD + 0x1a40, STOP, count=10000)
+            self.assertEqual(uc.reg_read(registers.UC_ARM64_REG_PC), STOP)
+            return bytes(uc.mem_read(DATA, len(payload)))
+
+        original = bytes(self.image.nso.image)
+        self.assertEqual(relocate(original, 0x4008, False), relocate(original, 0x4008, True))
+
+        # A RELA entry, a direct RELR entry, and a bitmap that relocates two slots.
+        payload = bytearray(0x1000)
+        entries = [(7, 0x180), (9, 24), (0x6ffffff9, 1), (36, 0x200), (35, 16), (37, 8), (0, 0)]
+        for i, (tag, value) in enumerate(entries):
+            struct.pack_into("<qQ", payload, i * 16, tag, value)
+        struct.pack_into("<QQq", payload, 0x180, 0x300, 1027, -0x80)
+        struct.pack_into("<QQ", payload, 0x200, 0x308, 1 | (1 << 1) | (1 << 4))
+        struct.pack_into("<5Q", payload, 0x308, 1, 2, 3, 4, 5)
+        left = relocate(bytes(payload), 0, False)
+        self.assertEqual(left, relocate(bytes(payload), 0, True))
+        self.assertEqual(struct.unpack_from("<6Q", left, 0x300), (DATA - 0x80, DATA + 1, DATA + 2, 3, 4, DATA + 5))
+
+
+if __name__ == "__main__":
+    unittest.main()

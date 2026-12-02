@@ -362,18 +362,18 @@ export async function functionView(host, module, rva, tab, params) {
   else if (tab === "rebuild") await comparisonPanel(body, f, rec);
   else {
     const alt = standalone(f);
-    body.innerHTML = `<div class="filters"><label for="source-kind">Source</label><select id="source-kind"><option value="lift">Lifted C · guest CPU state</option>${alt ? `<option value="native">${e(alt.source)}</option>` : ""}</select></div><div data-code></div>`;
+    body.innerHTML = `<div class="filters"><label for="source-kind">Source</label><select id="source-kind"><option value="lift">Lifted C · guest CPU state</option>${alt ? `<option value="native">${e(alt.source)}</option>` : ""}${alt?.adapter ? `<option value="adapter">${e(alt.adapter)}</option>` : ""}</select></div><div data-code></div>`;
     const select = body.querySelector("select"),
       area = body.querySelector("[data-code]");
     const show = async () => {
-      const native = select.value === "native",
-        d = native ? await details(f) : null;
-      if (area.isConnected && (select.value === "native") === native)
+      const source = select.value,
+        d = source === "lift" ? null : await details(f);
+      if (area.isConnected && select.value === source)
         codePanel(
           area,
-          native ? d.source : rec.c,
-          native ? alt.source : f.module + "-" + f.rva.toString(16) + ".c",
-          "c",
+          source === "adapter" ? d.adapter : d?.source || rec.c,
+          source === "adapter" ? alt.adapter : d ? alt.source : f.module + "-" + f.rva.toString(16) + ".c",
+          source === "adapter" ? "asm" : "c",
         );
     };
     select.onchange = () =>

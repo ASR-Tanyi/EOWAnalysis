@@ -23,6 +23,7 @@ from eow import Exporter, output_handle, summary, verified_image
 from images import BASE, ROOT, Function
 from indexer import module_labels, select_function, write_graph, write_names
 from match import compile_object, measure, object_functions, place_branches, target_lookup
+from match_startup import rebuild as rebuild_startup
 
 SHIFT = 15
 BLOCKS_PER_JOB = 48
@@ -170,8 +171,19 @@ def shard(args, db):
               dict(module=args.module, build=image.build_id, blocks=records))
 
 
-def reference_comparisons(db_path, exefs, output):
-    """Run the standalone matching workflow for nnMain and every native C fixture."""
+def comparison_entry(output, module, rva, details, name=None):
+    report = details["report"]
+    selected = next(c for c in report["candidates"] if c["profile"] == report["selected"])
+    path = f"comparisons/{module}/{rva:x}.json.gz"
+    json_file(output / path, details)
+    return dict(module=module, rva=rva, name=name, path=path, source=report["source"],
+                adapter=report.get("entry_adapter"),
+                original=report["original_bytes"], profile=report["selected"], size=selected["compiled_bytes"],
+                different=selected["placed_different_bytes"], exact=selected["exact"])
+
+
+def reference_comparisons(db, db_path, exefs, output):
+    """Run the standalone matching workflows for nnMain and the native C fixtures."""
     entries = []
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         folder = Path(tmp)
@@ -183,7 +195,6 @@ def reference_comparisons(db_path, exefs, output):
                    "--exefs", str(exefs), "--db", str(db_path), "--opts", "O1", "O2", "O3", "Os", "Oz", "--out", str(work)]
             subprocess.run(cmd, check=True)
             report = json.loads((work / "report.json").read_text())
-            selected = next(c for c in report["candidates"] if c["profile"] == report["selected"])
             details = dict(report=report, source=path.read_text(), diff=(work / "diff.txt").read_text(),
                            assembly=(work / "rebuilt.asm").read_text(), fixups=json.loads((work / "relocations.json").read_text()))
             if source == "tree.c":
@@ -193,11 +204,23 @@ def reference_comparisons(db_path, exefs, output):
                 subprocess.run([*cmd[:3], "--linked", str(linked), "--exefs", str(exefs), "--db", str(db_path),
                                 "--out", str(work / "linked")], check=True)
                 details["linked"] = json.loads((work / "linked/report.json").read_text())
-            json_file(output / "comparisons" / f"{rva:x}.json.gz", details)
-            entries.append(dict(module=mod, rva=rva, source=source, original=report["original_bytes"],
-                                profile=report["selected"], size=selected["compiled_bytes"],
-                                different=selected["placed_different_bytes"], exact=selected["exact"]))
-    return entries
+            entries.append(comparison_entry(output, mod, rva, details))
+        startup = folder / "startup"
+        reports = rebuild_startup(db, exefs, startup)
+        trace = json.loads((startup / "report.json").read_text())
+        names = {row["function"]: row["name"] for row in trace["visits"]}
+        for report in reports:
+            module, rva = report["function"].split("+")
+            work = startup / module / f"{int(rva, 16):x}"
+            path = ROOT / "matching" / report["source"]
+            details = dict(report=report, source=path.read_text(), diff=(work / "diff.txt").read_text(),
+                           assembly=(work / "rebuilt.asm").read_text(), fixups=[])
+            if "entry_adapter" in report:
+                details["adapter"] = (path.parent / report["entry_adapter"]).read_text()
+            entries.append(comparison_entry(output, module, int(rva, 16), details, names[report["function"]]))
+        path = "startup-walk.json.gz"
+        json_file(output / path, dict(visits=trace["visits"], open_transfers=trace["open_transfers"]))
+    return entries, path
 
 
 def install_decoder(output, archive):
@@ -263,9 +286,9 @@ def finish(args, db):
         stream.write(Exporter(db, verified_image(db, args.exefs, "main")).render(root, "dot"))
     with output_handle(output / "function-names.tsv.gz") as stream:
         write_names(db, BASE, stream)
-    comparisons = reference_comparisons(args.db.resolve(), args.exefs.resolve(), output)
+    comparisons, startup_walk = reference_comparisons(db, args.db.resolve(), args.exefs.resolve(), output)
     manifest = dict(revision=args.revision, reportMode="detailed", shift=SHIFT, modules=modules, baseline=report,
-                    functions=sum(r["functions"] for r in modules), comparisons=comparisons)
+                    functions=sum(r["functions"] for r in modules), comparisons=comparisons, startupWalk=startup_walk)
     json_file(output / "manifest.json", manifest)
     shutil.copytree(ROOT / "web", output, dirs_exist_ok=True)
     install_decoder(output, args.decoder_archive)

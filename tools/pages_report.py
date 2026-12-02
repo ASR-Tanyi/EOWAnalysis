@@ -61,9 +61,10 @@ def publish(source, public, logs, run_url="", budget=PUBLIC_LIMIT):
     manifest.update(reportMode="summary", runUrl=run_url)
     for fixture in manifest["comparisons"]:
         key = f"{fixture['rva']:x}"
-        report = unpack(source / "comparisons" / f"{key}.json.gz")
-        public_report = {k:report[k] for k in ("source", "report", "linked") if k in report}
-        json_file(public / "comparisons" / f"{key}.json.gz", public_report)
+        path = fixture.get("path", f"comparisons/{key}.json.gz")
+        report = unpack(source / path)
+        public_report = {k:report[k] for k in ("source", "report", "linked", "adapter") if k in report}
+        json_file(public / path, public_report)
         directory = logs / "individual" / f"{fixture['module']}-{key}"
         directory.mkdir(parents=True)
         (directory / "diff.txt").write_text(report["diff"], encoding="utf-8")

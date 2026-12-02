@@ -9,6 +9,7 @@ Open the [ExeFS Explorer](https://asr-tanyi.github.io/EOWAnalysis/) to browse th
 | [nnMain.asm](analysis/nnMain.asm) | Original instruction words, AArch64 disassembly, local branch labels, calls and unresolved exits |
 | [nnMain.c](analysis/nnMain.c) | The same function lifted to C, with guest registers, memory operations and control flow explicit |
 | [nnMain.graph.tsv.gz](analysis/nnMain.graph.tsv.gz) | The full static traversal from `nnMain`, with one row per transfer site and named target |
+| [Startup rebuild results](analysis/matching/startup.md) | Native C and measured instruction differences in call-graph order from `rtld_entry` |
 | [baseline.json](analysis/baseline.json) | Input hashes and build IDs, function and switch counts, startup edges and unresolved transfers |
 | [exports.json](analysis/exports.json) | Per-module assembly and C export counts, byte totals and unsupported instructions |
 | [AArch64 rebuild results](#match-rebuilt-aarch64-instruction-bytes) | Commands, real binary differences and six functions that rebuild byte-for-byte |
@@ -48,9 +49,9 @@ Every indexed entry has a display name, a module-relative address and evidence f
 | Name source | Entries | Evidence |
 | --- | ---: | --- |
 | ELF symbol | 37,761 | Dynamic symbol or verified PLT import. The explorer uses demangled C++ display names when `c++filt` is available during indexing. |
-| Reviewed alias | 38 | Build-specific labels from instruction review, including `rtld_entry`, `create_and_start_thread`, and the six byte-matched functions. |
-| Inferred alias | 174,521 | Instruction patterns, direct SDK calls, relocated init/fini arrays, or vtable slots identified from RTTI or a store of the table pointer. |
-| CFG-only alias | 111,018 | Recovered transfer structure such as a switch, a register branch or a leaf function. The game-level purpose is unknown. |
+| Reviewed alias | 54 | Build-specific labels from instruction review, including `rtld_entry`, `create_and_start_thread`, and the six byte-matched functions. |
+| Inferred alias | 174,518 | Instruction patterns, direct SDK calls, relocated init/fini arrays, or vtable slots identified from RTTI or a store of the table pointer. |
+| CFG-only alias | 111,005 | Recovered transfer structure such as a switch, a register branch or a leaf function. The game-level purpose is unknown. |
 
 Reviewed aliases are keyed by the NSO build ID and function RVA. For example, `initialize_game_subsystems` at `main+0x33a560` reaches time setup, ROM mount and Npad initialization. The alias `nn_g3d_MaterialAnimObj_virtual_4_80a0` describes slot 4 of an RTTI-backed vtable. The alias `vtable_3085068_slot_2_345d44` identifies a likely slot in a table whose address is written by `main+0x345d78`. [Reviewed aliases](analysis/function-labels.json)
 
@@ -151,6 +152,19 @@ python tools/match.py main:0x2362258 --linked build/match/tree.elf --require-exa
 **How to reduce a new difference.** Start with the first changed instruction in a short function with known inputs. Recover the parameter types, signedness and field offsets from its callers and loads. If the difference is in a branch immediate, inspect its relocation. If it is an extra load, register move or stack spill, check the C signature and value lifetimes first, then sweep the optimization levels. In the tree cleanup, `-O2` produced an extra move before its first recursive call. `-Os` removed it. For another compiler or SDK build, pass its unstripped AArch64 ELF using `--object path/to/file.o`, or use `--linked` for a static ELF linked at the original address.
 
 The regression test rebuilds the five setters at `main+0xbde10`, `+0xbde3c`, `+0xbde5c`, `+0xbde7c` and `+0xbde9c`, plus the cleanup at `main+0x2362258`. It reads the original text independently and checks the cleanup again with LLD. Run `python -m unittest discover -s tests -v` after setup. [Setter source](matching/setters.c) · [Tree cleanup source](matching/tree.c)
+
+## Rebuild the loader call graph
+
+`match_startup.py` starts at `rtld+0x0` and visits callees breadth-first in call-site order. It follows PLT imports and the startup callbacks established by the entry code, dynamic tags and relocations. The first native C pass reaches SDK setup, the module initializer and finalizer routines, and the game heap setup before `nnMain`. The call walk records the remaining callees, including 1,622 constructor targets recovered from `DT_INIT_ARRAY` slots.
+
+```sh
+python tools/match_startup.py
+python tools/match_startup.py rtld:rtld_entry sdk:0x110dd0
+```
+
+The matcher compiles for `cortex_a57` and links each candidate at its original analysis address using the build-specific bindings in `matching/startup.json`. It compares the resulting bytes with the NSO function extent and saves the original and rebuilt disassembly, the diff, the linked ELF and a report for each function. `build/startup-matching/report.json` records every candidate, the visit order, pending callees and register transfers whose targets remain open. In the explorer, use the individual rebuild entries to see the C and compare the instructions. [Startup rebuild results](analysis/matching/startup.md) · [Entry comparison](https://asr-tanyi.github.io/EOWAnalysis/#fn/rtld/0/rebuild)
+
+`rtld_entry.c` reconstructs normal boot. `rtld_entry.S` emits the NSO header words and forwards exceptions with their incoming registers and stack intact. The Unicorn tests compare the original and rebuilt loader handoffs, exception transfers, byte fill and self-relocation. They also check the main module's register and stack arguments at its libc handoff and the order of its constructor calls. These are function-level checks with mocked service calls. [Entry C](matching/rtld_entry.c) · [Entry adapter](matching/rtld_entry.S)
 
 ## Publish the HTML explorer
 

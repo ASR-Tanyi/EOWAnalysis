@@ -132,7 +132,7 @@ export function standalone(f) {
 }
 export function details(f) {
   return cached(reports, f.va, () =>
-    load("comparisons/" + f.rva.toString(16) + ".json.gz"),
+    load(standalone(f)?.path || "comparisons/" + f.rva.toString(16) + ".json.gz"),
   );
 }
 let decoderPromise;

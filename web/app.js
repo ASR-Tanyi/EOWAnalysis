@@ -98,6 +98,7 @@ function overview(host, m) {
     pathCard(m) +
     `<div class="split spaced"><section class="panel"><div class="panel-head"><h2>Modules</h2><a class="text-link" href="#functions">All functions →</a></div>${table(["Module", "Entries", "Import stubs"], m.modules.map((x) => `<tr><td><a class="mono" href="#functions/${x.name}">${x.name}</a></td><td>${number(x.functions)}</td><td>${number(m.baseline.modules[x.name].plt_stubs)}</td></tr>`).join(""))}</section>
     <section class="panel"><div class="panel-head"><h2>Rebuild comparisons</h2><a class="text-link" href="#rebuilds">View all →</a></div>${[
+      m.comparisons.find((x) => x.module === "rtld" && x.rva === 0),
       m.comparisons[0],
       m.comparisons.find((x) => x.source === "tree.c"),
       m.comparisons.find((x) => x.source === "setters.c"),
@@ -161,7 +162,7 @@ function comparisons(host, m) {
         "Exact individual rebuilds",
       ],
     ]) +
-    '<div class="section-head"><h2>Individual builds</h2></div><div class="panel">' +
+    `<div class="section-head"><h2>Individual builds</h2>${m.startupWalk ? `<a class="text-link" href="${e(m.startupWalk)}" download>Download startup call walk</a>` : ""}</div><div class="panel">` +
     table(
       [
         "Function",
@@ -175,7 +176,7 @@ function comparisons(host, m) {
       m.comparisons
         .map(
           (x) =>
-            `<tr><td><a class="mono" href="${link(x, "rebuild")}">${e(x.module + "+" + hex(x.rva))}</a></td><td><a href="${link(x, "c")}">${e(x.source)}</a></td><td class="mono">-${e(x.profile)}</td><td>${number(x.original)}</td><td>${number(x.size)}</td><td>${number(x.different)}</td><td>${tag(x.exact ? "Exact" : "Different", x.exact ? "ok" : "warn")}</td></tr>`,
+            `<tr><td><a class="mono" href="${link(x, "rebuild")}">${e(x.name || x.module + "+" + hex(x.rva))}</a>${x.name ? `<br><small>${e(x.module + "+" + hex(x.rva))}</small>` : ""}</td><td><a href="${link(x, "c")}">${e(x.source)}</a></td><td class="mono">-${e(x.profile)}</td><td>${number(x.original)}</td><td>${number(x.size)}</td><td>${number(x.different)}</td><td>${tag(x.exact ? "Exact" : "Different", x.exact ? "ok" : "warn")}</td></tr>`,
         )
         .join(""),
     ) +

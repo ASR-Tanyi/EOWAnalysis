@@ -53,7 +53,12 @@ class PagesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             local, public, logs = (root / name for name in ("local", "public", "logs"))
-            manifest = dict(reportMode="detailed", functions=1, comparisons=[], baseline={"entry_points":{}},
+            comparisons = []
+            for module in ("main", "rtld"):
+                path = f"comparisons/{module}/8.json.gz"
+                comparisons.append(dict(module=module, rva=8, path=path))
+                json_file(local / path, dict(source=module, diff="", assembly="", fixups=[]))
+            manifest = dict(reportMode="detailed", functions=1, comparisons=comparisons, baseline={"entry_points":{}},
                             modules=[dict(name="main", functions=1, exact=0, errors=0)])
             json_file(local / "manifest.json", manifest)
             json_file(local / "catalog/main.json.gz", [[4,4,"test","FDE",0]])
@@ -63,6 +68,8 @@ class PagesTests(unittest.TestCase):
                           applied=0, pending=0, exact=False, bytes=base64.b64encode(bytes.fromhex("1f2003d5")).decode(), fixups=[]))
             json_file(local / "data/main/0.json.gz", {"4":record})
             publish(local, public, logs, "https://github.com/example/repo/actions/runs/1")
+            for fixture in comparisons:
+                self.assertEqual(unpack(public / fixture["path"])["source"], fixture["module"])
             compact = unpack(public / "data/main/0.json.gz")["4"]
             self.assertEqual(compact["asm"], record["asm"])
             self.assertEqual(compact["rebuild"]["different"], 4)
