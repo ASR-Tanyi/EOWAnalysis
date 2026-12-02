@@ -1,4 +1,4 @@
-#include "rtld.h"
+#include "../include/rtld.h"
 
 static uint32_t elf_hash(const char *name) {
     uint32_t hash = 0;

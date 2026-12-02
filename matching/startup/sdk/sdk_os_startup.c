@@ -1,24 +1,14 @@
-#include "rtld.h"
+#include "os.h"
 
 #include <string.h>
 
-RTLD_LOCAL extern uintptr_t *sdk_boot_parameter_slot;
-RTLD_LOCAL extern unsigned char *sdk_os_manager_slot;
-RTLD_LOCAL extern const uintptr_t *sdk_allocator_vtable_slot;
-RTLD_LOCAL extern uint64_t sdk_cached_non_heap_usage;
+STARTUP_LOCAL extern uintptr_t *sdk_boot_parameter_slot;
+STARTUP_LOCAL extern uint64_t sdk_cached_non_heap_usage;
 
 extern void construct_rng_manager(void *storage);
-extern void uses_nn_diag_detail_AbortImpl_149654(void *storage, uint32_t process_handle);
-extern void construct_address_space_allocator(void *storage, uintptr_t begin, uintptr_t end, size_t page_size,
-                                              const void *forbidden_regions, size_t region_count);
-extern void uses_nn_diag_detail_AbortImpl_149588(void *storage);
 extern void construct_thread_manager(void *storage);
 extern void construct_tls_manager(void *storage);
-extern void construct_critical_section(void *storage);
-extern void construct_vamm_manager(void *storage);
 extern void query_memory_info(struct StartupMemoryInfo *out);
-extern uint32_t svc_get_info(uint64_t *out, uint32_t id, uint32_t handle, uint64_t sub_id);
-extern _Noreturn void abort_with_result(const uint32_t *result);
 extern void set_host_argc(int count);
 extern void set_host_argv(char **values);
 extern void set_user_exception_handler(void (*callback)(void *), void *stack, size_t stack_size, void *info);
@@ -70,12 +60,12 @@ void nnosInitialize(uintptr_t boot_parameter, uintptr_t argument_region) {
     memset(storage, 0, 0x470);
 
     construct_rng_manager(storage);
-    void *address_space_info = storage + 0x18;
-    uses_nn_diag_detail_AbortImpl_149654(address_space_info, (uint32_t)-0x7fff);
-    const uintptr_t *range = (const uintptr_t *)(storage + 0x38);
-    construct_address_space_allocator(storage + 0x48, range[0], range[0] + range[1], 0x4000, address_space_info, 2);
+    struct ProcessRegions *regions = (void *)(storage + 0x18);
+    query_process_regions(regions, HORIZON_CURRENT_PROCESS);
+    construct_address_space_allocator(storage + 0x48, regions->aslr.base, regions->aslr.base + regions->aslr.size,
+                                      0x4000, regions->excluded, 2);
     *(const uintptr_t **)(storage + 0x48) = sdk_allocator_vtable_slot + 2;
-    uses_nn_diag_detail_AbortImpl_149588(storage + 0x98);
+    construct_stack_address_allocator(storage + 0x98);
     construct_thread_manager(storage + 0xf0);
     construct_tls_manager(storage + 0x2e0);
 
@@ -85,13 +75,13 @@ void nnosInitialize(uintptr_t boot_parameter, uintptr_t argument_region) {
     list[-3] = 0;
     list[0] = (uintptr_t)list;
     list[1] = (uintptr_t)list;
-    construct_critical_section(storage + 0x418);
-    construct_critical_section(storage + 0x41c);
+    construct_critical_section((void *)(storage + 0x418));
+    construct_critical_section((void *)(storage + 0x41c));
     construct_vamm_manager(storage + 0x420);
 
     struct StartupMemoryInfo summary;
     query_memory_info(&summary);
-    struct RtldMemoryInfo mapping;
+    struct HorizonMemoryInfo mapping;
     uint32_t page_info = 0;
     if (svc_query_memory(&mapping, &page_info, argument_region) == 0 && mapping.type == 3)
         read_host_arguments(argument_region);

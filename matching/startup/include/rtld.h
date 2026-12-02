@@ -1,13 +1,8 @@
 #ifndef EOW_MATCHING_RTLD_H
 #define EOW_MATCHING_RTLD_H
 
-#include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
+#include "startup.h"
 
-#define RTLD_LOCAL __attribute__((visibility("hidden")))
-
-typedef void (*RtldCallback)(void);
 typedef void (*RtldDiagnostic)(const char *);
 
 struct RtldDyn {
@@ -39,8 +34,8 @@ struct RtldModule {
     uintptr_t base;
     const struct RtldDyn *dynamic;
     size_t plt_reloc_bytes;
-    RtldCallback init;
-    RtldCallback fini;
+    StartupCallback init;
+    StartupCallback fini;
     const void *hash_words;
     uintptr_t chain_or_bloom_words;
     const char *strings;
@@ -70,24 +65,6 @@ _Static_assert(offsetof(struct RtldModule, relative_rel_count) == 0x90, "REL cou
 _Static_assert(offsetof(struct RtldModule, relative_rela_count) == 0x98, "RELA count");
 _Static_assert(offsetof(struct RtldModule, flags) == 0xc3, "module flags");
 
-struct RtldMemoryInfo {
-    uintptr_t address;
-    size_t size;
-    uint32_t type;
-    uint32_t attributes;
-    uint32_t permissions;
-    uint32_t device_refcount;
-    uint32_t ipc_refcount;
-    uint32_t padding;
-};
-
-struct StartupMemoryInfo {
-    uint64_t total;
-    uint64_t used;
-    uint64_t fields[4];
-    uint32_t last;
-};
-
 struct RtldMod0 {
     uint32_t magic;
     uint32_t dynamic_offset;
@@ -103,8 +80,8 @@ struct RtldModuleMetadata {
     uint32_t has_extended_header;
 };
 
-RTLD_LOCAL extern struct RtldModule rtld_auto_modules;
-RTLD_LOCAL extern uint32_t rtld_loader_ready;
+STARTUP_LOCAL extern struct RtldModule rtld_auto_modules;
+STARTUP_LOCAL extern uint32_t rtld_loader_ready;
 
 void *fill_bytes(void *dest, int fill, size_t size);
 void *move_bytes(void *dest, const void *src, size_t size);
@@ -130,16 +107,13 @@ static inline uintptr_t lookup_auto_module_symbol(const char *name) {
     return 0;
 }
 
-RTLD_LOCAL void set_loader_ready_flag(void);
-RTLD_LOCAL void run_module_init_callbacks(void);
-RTLD_LOCAL void run_module_fini_callbacks(void);
-RtldCallback get_early_sdk_callback(void);
-RtldCallback get_module_init_callback(void);
-RtldCallback get_module_fini_callback(void);
+STARTUP_LOCAL void set_loader_ready_flag(void);
+STARTUP_LOCAL void run_module_init_callbacks(void);
+STARTUP_LOCAL void run_module_fini_callbacks(void);
+StartupCallback get_early_sdk_callback(void);
+StartupCallback get_module_init_callback(void);
+StartupCallback get_module_fini_callback(void);
 
-uint32_t svc_query_memory(struct RtldMemoryInfo *info, uint32_t *page_info, uintptr_t address);
-void svc_break(uint32_t reason, uintptr_t address, size_t size);
-void svc_output_debug_string(const char *text, size_t size);
 void report_loader_failure(const char *message);
 
 #endif

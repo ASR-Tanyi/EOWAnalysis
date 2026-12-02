@@ -1,4 +1,4 @@
-#include "rtld.h"
+#include "../include/rtld.h"
 
 enum {
     DT_NULL = 0,
@@ -13,7 +13,7 @@ enum {
     R_AARCH64_RELATIVE = 1027,
 };
 
-RTLD_LOCAL extern const char rtld_fix_relative_rel_message[];
+STARTUP_LOCAL extern const char rtld_fix_relative_rel_message[];
 
 static inline void apply_relr(uintptr_t base, const uint64_t *entries, size_t bytes) {
     if (!entries)

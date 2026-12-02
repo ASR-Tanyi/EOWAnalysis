@@ -1,4 +1,4 @@
-#include "rtld.h"
+#include "../include/startup.h"
 
 typedef uint32_t Word __attribute__((may_alias));
 typedef uint64_t DoubleWord __attribute__((may_alias));

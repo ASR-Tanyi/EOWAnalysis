@@ -190,7 +190,7 @@ def reference_comparisons(db, db_path, exefs, output):
         for rva, source in [(0x360b70, "nnMain.c"), *FIXTURES]:
             mod = "main"
             work = folder / f"{rva:x}"
-            path = ROOT / ("analysis" if source == "nnMain.c" else "matching") / source
+            path = ROOT / ("analysis" if source == "nnMain.c" else "matching/game") / source
             cmd = [sys.executable, str(ROOT / "tools/match.py"), f"{mod}:{rva:#x}", "--source", str(path),
                    "--exefs", str(exefs), "--db", str(db_path), "--opts", "O1", "O2", "O3", "Os", "Oz", "--out", str(work)]
             subprocess.run(cmd, check=True)
@@ -216,7 +216,7 @@ def reference_comparisons(db, db_path, exefs, output):
             details = dict(report=report, source=path.read_text(), diff=(work / "diff.txt").read_text(),
                            assembly=(work / "rebuilt.asm").read_text(), fixups=[])
             if "entry_adapter" in report:
-                details["adapter"] = (path.parent / report["entry_adapter"]).read_text()
+                details["adapter"] = (ROOT / "matching" / report["entry_adapter"]).read_text()
             entries.append(comparison_entry(output, module, int(rva, 16), details, names[report["function"]]))
         path = "startup-walk.json.gz"
         json_file(output / path, dict(visits=trace["visits"], open_transfers=trace["open_transfers"]))

@@ -1,4 +1,4 @@
-#include "rtld.h"
+#include "../include/startup.h"
 
 void thunk_to_init_libc0_110e30(void);
 void thunk_to_init_libc1_110e40(void);
@@ -12,7 +12,7 @@ extern void nninitStartup(void);
 extern void nnMain(void);
 
 _Noreturn void sdk_start(uintptr_t thread_handle, uintptr_t argument_block,
-                         RtldCallback early, RtldCallback init, RtldCallback fini) {
+                         StartupCallback early, StartupCallback init, StartupCallback fini) {
     thunk_to_init_libc0_110e30();
     nnosInitialize(thread_handle, argument_block);
     early();
@@ -29,12 +29,12 @@ _Noreturn void sdk_start(uintptr_t thread_handle, uintptr_t argument_block,
 
 __attribute__((noinline)) void _init_libc0(void) {}
 __attribute__((noinline)) void _init_libc2(void) {}
-extern void multi_call_5b18b0(void);
-extern void single_call_56b160(void *startup_state);
+extern void run_libc_init_hooks(void);
+extern void initialize_libc_random_state(const void *seed);
 
 __attribute__((noinline)) void _init_libc1(void) {
-    multi_call_5b18b0();
-    single_call_56b160(NULL);
+    run_libc_init_hooks();
+    initialize_libc_random_state(NULL);
 }
 
 void thunk_to_init_libc0_110e30(void) { _init_libc0(); }
@@ -77,8 +77,8 @@ _Noreturn void nnosQuickExit(void) {
 }
 
 extern uint64_t get_thread_available_core_mask(void);
-extern void uses_nn_os_14c820(uint64_t mask);
+extern void publish_startup_core_mask(uint64_t mask);
 
 void uses_nn_os_GetThreadAvailableCoreMask_14b5f0(void) {
-    uses_nn_os_14c820(get_thread_available_core_mask());
+    publish_startup_core_mask(get_thread_available_core_mask());
 }

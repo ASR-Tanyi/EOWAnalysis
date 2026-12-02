@@ -82,7 +82,7 @@ class MatchTests(unittest.TestCase):
         with closing(sqlite3.connect(uri, uri=True)) as db, tempfile.TemporaryDirectory() as temp:
             for source, opt, rvas in fixtures:
                 obj = Path(temp) / (source + ".o")
-                compile_object([sys.executable, "-m", "ziglang", "cc"], "cortex_a57", opt, ROOT / "matching" / source, obj)
+                compile_object([sys.executable, "-m", "ziglang", "cc"], "cortex_a57", opt, ROOT / "matching/game" / source, obj)
                 for rva in rvas:
                     with self.subTest(source=source, rva=hex(rva)):
                         module, fn = select_function(db, f"main:{rva:#x}")

@@ -19,7 +19,8 @@ from indexer import address_name, display_names, select_function
 from match import FLAGS, TARGET, compile_object, measure, object_function, write_disassembly
 
 SOURCES = ROOT / "matching"
-LAYOUT = SOURCES / "startup.json"
+LAYOUT = SOURCES / "startup" / "layout.json"
+ENTRY_ADAPTER = "startup/rtld/rtld_entry.S"
 CC = [sys.executable, "-m", "ziglang", "cc"]
 LD = [sys.executable, "-m", "ziglang", "ld.lld", "-m", "aarch64elf", "--gc-sections"]
 PROFILES = ("O1", "O2", "O3", "Os", "Oz")
@@ -179,7 +180,8 @@ def rebuild(db, exefs, output, selectors=(), opts=PROFILES):
         @cache
         def compile_source(filename, opt, extra):
             source = SOURCES / filename
-            obj = work / f"{filename}-{opt}-{len(extra)}.o"
+            obj = work / Path(filename).with_suffix(f".{opt}-{len(extra)}.o")
+            obj.parent.mkdir(parents=True, exist_ok=True)
             compile_object(CC, version["cpu"], opt, source, obj, extra_flags=(*EXTRA_FLAGS, *extra))
             return obj
 
@@ -194,7 +196,7 @@ def rebuild(db, exefs, output, selectors=(), opts=PROFILES):
             script = work / "placement.ld"
             placement_script(script, fn.start, symbols)
             if compound:
-                subprocess.run([*CC, "-target", TARGET, "-c", str(SOURCES / "rtld_entry.S"), "-o", str(shim)], check=True)
+                subprocess.run([*CC, "-target", TARGET, "-c", str(SOURCES / ENTRY_ADAPTER), "-o", str(shim)], check=True)
             bindings = [f"--defsym={name}={addr:#x}" for name, addr in addresses[module].items() if name != symbol]
 
             attempts = []
@@ -237,7 +239,7 @@ def rebuild(db, exefs, output, selectors=(), opts=PROFILES):
                           source=filename, original_bytes=len(original), compiler=version,
                           selected=profile, candidates=attempts)
             if compound:
-                report["entry_adapter"] = "rtld_entry.S"
+                report["entry_adapter"] = ENTRY_ADAPTER
             write_json(folder / "report.json", report)
             reports.append(report)
             print(f"{report['function']:16} {symbol:38} {profile}: {best[0][0]} differing bytes", flush=True)

@@ -1,4 +1,4 @@
-#include "rtld.h"
+#include "../include/rtld.h"
 
 void run_module_init_callbacks(void) {
     struct RtldModule *const head = &rtld_auto_modules;
@@ -29,14 +29,14 @@ void set_loader_ready_flag(void) {
     rtld_loader_ready = 1;
 }
 
-RtldCallback get_early_sdk_callback(void) {
+StartupCallback get_early_sdk_callback(void) {
     return set_loader_ready_flag;
 }
 
-RtldCallback get_module_init_callback(void) {
+StartupCallback get_module_init_callback(void) {
     return run_module_init_callbacks;
 }
 
-RtldCallback get_module_fini_callback(void) {
+StartupCallback get_module_fini_callback(void) {
     return run_module_fini_callbacks;
 }

@@ -49,9 +49,9 @@ Every indexed entry has a display name, a module-relative address and evidence f
 | Name source | Entries | Evidence |
 | --- | ---: | --- |
 | ELF symbol | 37,761 | Dynamic symbol or verified PLT import. The explorer uses demangled C++ display names when `c++filt` is available during indexing. |
-| Reviewed alias | 54 | Build-specific labels from instruction review, including `rtld_entry`, `create_and_start_thread`, and the six byte-matched functions. |
-| Inferred alias | 174,518 | Instruction patterns, direct SDK calls, relocated init/fini arrays, or vtable slots identified from RTTI or a store of the table pointer. |
-| CFG-only alias | 111,005 | Recovered transfer structure such as a switch, a register branch or a leaf function. The game-level purpose is unknown. |
+| Reviewed alias | 68 | Build-specific labels from instruction review, including `rtld_entry`, `create_and_start_thread`, and the six byte-matched functions. |
+| Inferred alias | 174,508 | Instruction patterns, direct SDK calls, relocated init/fini arrays, or vtable slots identified from RTTI or a store of the table pointer. |
+| CFG-only alias | 111,001 | Recovered transfer structure such as a switch, a register branch or a leaf function. The game-level purpose is unknown. |
 
 Reviewed aliases are keyed by the NSO build ID and function RVA. For example, `initialize_game_subsystems` at `main+0x33a560` reaches time setup, ROM mount and Npad initialization. The alias `nn_g3d_MaterialAnimObj_virtual_4_80a0` describes slot 4 of an RTTI-backed vtable. The alias `vtable_3085068_slot_2_345d44` identifies a likely slot in a table whose address is written by `main+0x345d78`. [Reviewed aliases](analysis/function-labels.json)
 
@@ -122,8 +122,8 @@ Compile the checked-in `nnMain.c` and compare it to precisely the `nnMain` exten
 
 ```sh
 python tools/match.py main:nnMain --source analysis/nnMain.c --opts O1 O2 O3 Os Oz --out build/match/nnMain
-python tools/match.py main:0xbde10 --source matching/setters.c --opts O2 --require-exact --out build/match/setter
-python tools/match.py main:0x2362258 --source matching/tree.c --opts O2 Os --require-exact --out build/match/tree
+python tools/match.py main:0xbde10 --source matching/game/setters.c --opts O2 --require-exact --out build/match/setter
+python tools/match.py main:0x2362258 --source matching/game/tree.c --opts O2 Os --require-exact --out build/match/tree
 ```
 
 Open `diff.txt` in the selected output directory for the instruction diff. `original.bin` holds the original function bytes, `input.bin` holds the rebuilt symbol bytes before any comparator fixups, and `rebuilt.bin` holds the result at the original guest address. The directory also contains both disassemblies, the compiled ELF, `relocations.json` and `report.json`. Omitting `--source` generates and compiles the existing CPU-state lift for any indexed function. Use `--symbol` if the compiled C uses a different function name.
@@ -151,20 +151,31 @@ python tools/match.py main:0x2362258 --linked build/match/tree.elf --require-exa
 
 **How to reduce a new difference.** Start with the first changed instruction in a short function with known inputs. Recover the parameter types, signedness and field offsets from its callers and loads. If the difference is in a branch immediate, inspect its relocation. If it is an extra load, register move or stack spill, check the C signature and value lifetimes first, then sweep the optimization levels. In the tree cleanup, `-O2` produced an extra move before its first recursive call. `-Os` removed it. For another compiler or SDK build, pass its unstripped AArch64 ELF using `--object path/to/file.o`, or use `--linked` for a static ELF linked at the original address.
 
-The regression test rebuilds the five setters at `main+0xbde10`, `+0xbde3c`, `+0xbde5c`, `+0xbde7c` and `+0xbde9c`, plus the cleanup at `main+0x2362258`. It reads the original text independently and checks the cleanup again with LLD. Run `python -m unittest discover -s tests -v` after setup. [Setter source](matching/setters.c) · [Tree cleanup source](matching/tree.c)
+The regression test rebuilds the five setters at `main+0xbde10`, `+0xbde3c`, `+0xbde5c`, `+0xbde7c` and `+0xbde9c`, plus the cleanup at `main+0x2362258`. It reads the original text independently and checks the cleanup again with LLD. Run `python -m unittest discover -s tests -v` after setup. [Setter source](matching/game/setters.c) · [Tree cleanup source](matching/game/tree.c)
 
 ## Rebuild the loader call graph
 
-`match_startup.py` starts at `rtld+0x0` and visits callees breadth-first in call-site order. It follows PLT imports and the startup callbacks established by the entry code, dynamic tags and relocations. The first native C pass reaches SDK setup, the module initializer and finalizer routines, and the game heap setup before `nnMain`. The call walk records the remaining callees, including 1,622 constructor targets recovered from `DT_INIT_ARRAY` slots.
+`match_startup.py` starts at `rtld+0x0` and visits callees breadth-first in call-site order. It follows PLT imports and the startup callbacks established by the entry code, dynamic tags and relocations. The native C pass covers the loader handoff, module initialization and finalization, SDK service setup, and the application allocator calls. The walk records pending callees and constructor targets recovered from `DT_INIT_ARRAY` slots.
+
+| Source directory | Responsibilities |
+| --- | --- |
+| [matching/startup/rtld](matching/startup/rtld) | Loader entry, module discovery, symbols and relocations |
+| [matching/startup/sdk](matching/startup/sdk) | OS and service initialization, thread-local storage, allocators and RELRO |
+| [matching/startup/main](matching/startup/main) | Application heap bootstrap and TLS allocation callbacks |
+| [matching/startup/crt](matching/startup/crt) | Module constructors, finalizers and registered exit callbacks |
+| [matching/startup/libc](matching/startup/libc) | Shared byte operations and SDK libc startup hooks |
+| [matching/startup/horizon](matching/startup/horizon) | Kernel call wrappers |
+| [matching/startup/include](matching/startup/include) | Shared ABI declarations |
+| [matching/game](matching/game) | Game function reconstructions |
 
 ```sh
 python tools/match_startup.py
 python tools/match_startup.py rtld:rtld_entry sdk:0x110dd0
 ```
 
-The matcher compiles for `cortex_a57` and links each candidate at its original analysis address using the build-specific bindings in `matching/startup.json`. It compares the resulting bytes with the NSO function extent and saves the original and rebuilt disassembly, the diff, the linked ELF and a report for each function. `build/startup-matching/report.json` records every candidate, the visit order, pending callees and register transfers whose targets remain open. In the explorer, use the individual rebuild entries to see the C and compare the instructions. [Startup rebuild results](analysis/matching/startup.md) · [Entry comparison](https://asr-tanyi.github.io/EOWAnalysis/#fn/rtld/0/rebuild)
+The matcher compiles for `cortex_a57` and links each candidate at its original analysis address using the build-specific bindings in `matching/startup/layout.json`. It compares the resulting bytes with the NSO function extent and saves the original and rebuilt disassembly, the diff, the linked ELF and a report for each function. `build/startup-matching/report.json` records every candidate, the visit order, pending callees and register transfers whose targets remain open. In the explorer, use the individual rebuild entries to see the C and compare the instructions. [Startup rebuild results](analysis/matching/startup.md) · [Entry comparison](https://asr-tanyi.github.io/EOWAnalysis/#fn/rtld/0/rebuild)
 
-`rtld_entry.c` reconstructs normal boot. `rtld_entry.S` emits the NSO header words and forwards exceptions with their incoming registers and stack intact. The Unicorn tests compare the original and rebuilt loader handoffs, exception transfers, byte fill and self-relocation. They also check the main module's register and stack arguments at its libc handoff and the order of its constructor calls. These are function-level checks with mocked service calls. [Entry C](matching/rtld_entry.c) · [Entry adapter](matching/rtld_entry.S)
+`rtld_entry.c` reconstructs normal boot. `rtld_entry.S` emits the NSO header words and forwards exceptions with their incoming registers and stack intact. The Unicorn tests compare loader handoffs, exception transfers, byte fill, self-relocation and constructor call order. The SDK tests compare region queries and their failure path, RELRO permission calls, and page rounding and TLS callback registration during allocator initialization. These checks use mocked services. [Entry C](matching/startup/rtld/rtld_entry.c) · [Entry adapter](matching/startup/rtld/rtld_entry.S)
 
 ## Publish the HTML explorer
 

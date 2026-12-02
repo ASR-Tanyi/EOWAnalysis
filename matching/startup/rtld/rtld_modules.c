@@ -1,4 +1,4 @@
-#include "rtld.h"
+#include "../include/rtld.h"
 
 #include <elf.h>
 
@@ -17,11 +17,11 @@ enum {
 
 typedef uintptr_t (*ManualLookup)(struct RtldModule *, const char *);
 
-RTLD_LOCAL extern struct RtldModule *rtld_self_record_slot;
-RTLD_LOCAL extern const struct RtldMod0 *rtld_mod0_slot;
-RTLD_LOCAL extern struct RtldModule rtld_manual_modules;
-RTLD_LOCAL extern uint8_t rtld_debug_flag;
-RTLD_LOCAL extern ManualLookup rtld_manual_lookup;
+STARTUP_LOCAL extern struct RtldModule *rtld_self_record_slot;
+STARTUP_LOCAL extern const struct RtldMod0 *rtld_mod0_slot;
+STARTUP_LOCAL extern struct RtldModule rtld_manual_modules;
+STARTUP_LOCAL extern uint8_t rtld_debug_flag;
+STARTUP_LOCAL extern ManualLookup rtld_manual_lookup;
 extern void resolve_plt_trampoline(void);
 
 bool module_rodata_has_offset_word(const uint32_t *header) {
@@ -29,14 +29,14 @@ bool module_rodata_has_offset_word(const uint32_t *header) {
     return word != 0 && word != 0xea000000 && word != 0x14000002;
 }
 
-static bool is_code(const struct RtldMemoryInfo *info) {
+static bool is_code(const struct HorizonMemoryInfo *info) {
     return info->type == CODE_STATIC || info->type == CODE_PROCESS;
 }
 
 bool find_module_header(const struct RtldMod0 **out, struct RtldModuleMetadata *metadata, uintptr_t text) {
     *out = NULL;
     *metadata = (struct RtldModuleMetadata){0};
-    struct RtldMemoryInfo info = {0};
+    struct HorizonMemoryInfo info = {0};
     uint32_t page_info = 0;
     if (svc_query_memory(&info, &page_info, text) != 0 || !is_code(&info) || info.address != text
             || (info.permissions != PERMISSION_READ && !(info.permissions & PERMISSION_EXECUTE)))
@@ -128,8 +128,8 @@ void read_module_dynamic(struct RtldModule *module, uintptr_t base,
             if (value != sizeof(Elf64_Rela)) svc_break(0, 0, 0);
             break;
         case DT_STRSZ: module->string_bytes = value; break;
-        case DT_INIT: module->init = (RtldCallback)(base + value); break;
-        case DT_FINI: module->fini = (RtldCallback)(base + value); break;
+        case DT_INIT: module->init = (StartupCallback)(base + value); break;
+        case DT_FINI: module->fini = (StartupCallback)(base + value); break;
         case DT_SONAME: module->soname_offset = value; break;
         case DT_RELSZ: module->rel_bytes = value; break;
         case DT_RELENT:
@@ -309,7 +309,7 @@ void initialize_module_loader(uintptr_t base, const struct RtldDyn *dynamic) {
 
     uintptr_t cursor = 0;
     for (;;) {
-        struct RtldMemoryInfo info = {0};
+        struct HorizonMemoryInfo info = {0};
         uint32_t page_info = 0;
         if (svc_query_memory(&info, &page_info, cursor) != 0)
             for (;;) {}
@@ -321,7 +321,7 @@ void initialize_module_loader(uintptr_t base, const struct RtldDyn *dynamic) {
             if (mod0->bss_end != mod0->bss_start)
                 fill_bytes((void *)((uintptr_t)mod0 + mod0->bss_start), 0, mod0->bss_end - mod0->bss_start);
             size_t size = module_size(info.address, mod0);
-            while (((volatile struct RtldMemoryInfo *)&info)->size > size) {}
+            while (((volatile struct HorizonMemoryInfo *)&info)->size > size) {}
             struct RtldModule *module = (struct RtldModule *)((uintptr_t)mod0 + mod0->module_offset);
             const struct RtldDyn *tags = (const struct RtldDyn *)((uintptr_t)mod0 + mod0->dynamic_offset);
             read_module_dynamic(module, info.address, tags, size);

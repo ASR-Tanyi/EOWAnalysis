@@ -75,7 +75,21 @@
     "functions": {
       "0x650": ["finalize_module_atexit", "Called from the DT_FINI function. Runs matching DSO exit handlers in reverse registration order."],
       "0x1754dc": ["svc_query_memory", "Executes Horizon SVC 0x06 and writes the returned page information through the input pointer."],
-      "0x17566c": ["svc_get_info", "Executes Horizon SVC 0x29 and stores the 64-bit result returned in x1 through the original x0 pointer."]
+      "0x17566c": ["svc_get_info", "Executes Horizon SVC 0x29 and stores the 64-bit result returned in x1 through the original x0 pointer."],
+      "0x91c4c": ["select_startup_runtime_handler", "Selects one of three callbacks, rejects the default sentinel for the unavailable entries and stores the selected pointer. Called from nntimeStartup."],
+      "0x1375a0": ["finalize_thread_heap", "The callback passed to SdkAllocateTlsSlot by StandardAllocator::Initialize tail-calls TlsHeapCache::Finalize for a non-null cache."],
+      "0x140cd8": ["exit_thread_manager", "QuickExit passes the thread manager and calls this non-returning wrapper before the zero-status libc exit."],
+      "0x140ce4": ["exit_process_with_zero_status", "Calls the libc quick_exit import with status zero."],
+      "0x145a78": ["query_vamm_alias_region", "Reads the alias base, full size and extra size through SVC 0x29 and returns the base and the size difference through two output pointers."],
+      "0x149588": ["construct_stack_address_allocator", "Queries the stack address and size with SVC 0x29 and constructs an allocator for that range with a 64 KiB guard."],
+      "0x149654": ["query_process_regions", "Reads the heap, alias and ASLR address and size pairs with SVC 0x29 and writes them in that order."],
+      "0x14c820": ["publish_startup_core_mask", "Validates the mask against GetThreadAvailableCoreMask, then publishes the new mask into the inactive copy of a versioned settings record."],
+      "0x1754bc": ["svc_set_memory_permission", "Executes Horizon SVC 0x02 with address, byte count and permission mask. ProtectRelro calls it."],
+      "0x1754c4": ["svc_set_memory_attribute", "Executes Horizon SVC 0x03 with address, byte count, attribute mask and value. ProtectRelro calls it."],
+      "0x357370": ["observe_application_abort", "Passed to InitializeSdkAbortObserverHolder. Fetches the application interface and dispatches its vtable slot at +0x68 with the abort result."],
+      "0x56b160": ["initialize_libc_random_state", "Copies an optional seed into the 8-byte libc state or derives one from its address. Clears the byte at offset 1 in both cases."],
+      "0x5b18b0": ["run_libc_init_hooks", "Calls the same no-op hook twice and tail-branches to it for the third invocation."],
+      "0x5b18f0": ["libc_init_hook", "The three startup hook calls from sdk+0x5b18b0 target this single ret instruction."]
     }
   }
 }

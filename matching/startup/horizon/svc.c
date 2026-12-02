@@ -1,4 +1,4 @@
-#include "rtld.h"
+#include "../include/startup.h"
 
 uint32_t svc_set_memory_permission(uintptr_t address, size_t size, uint32_t permissions) {
     register uintptr_t x0 __asm__("x0") = address;
@@ -17,7 +17,7 @@ uint32_t svc_set_memory_attribute(uintptr_t address, size_t size, uint32_t mask,
     return (uint32_t)x0;
 }
 
-uint32_t svc_query_memory(struct RtldMemoryInfo *info, uint32_t *page_info, uintptr_t address) {
+uint32_t svc_query_memory(struct HorizonMemoryInfo *info, uint32_t *page_info, uintptr_t address) {
     uint32_t *volatile saved_page_info = page_info;
     register uintptr_t x0 __asm__("x0") = (uintptr_t)info;
     register uintptr_t x1 __asm__("x1") = (uintptr_t)page_info;
@@ -54,9 +54,4 @@ void svc_output_debug_string(const char *text, size_t size) {
 void svc_return_from_exception(uint32_t result) {
     register uint32_t w0 __asm__("w0") = result;
     __asm__ volatile("svc #0x28" : "+r"(w0) : : "memory", "cc");
-}
-
-void report_loader_failure(const char *message) {
-    svc_output_debug_string(message, c_string_length(message));
-    svc_break(0, 0, 0);
 }

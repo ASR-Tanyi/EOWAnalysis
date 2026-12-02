@@ -1,4 +1,4 @@
-#include "rtld.h"
+#include "../include/rtld.h"
 
 struct RelroArguments {
     uintptr_t start;
@@ -15,14 +15,14 @@ struct ExitEntry {
 };
 
 /* The module's CRT supplies these GOT slots in the order used by its _init. */
-RTLD_LOCAL extern const uintptr_t crt_init_dso_arguments[21];
-RTLD_LOCAL extern const struct RelroArguments crt_relro_arguments;
-RTLD_LOCAL extern volatile uint32_t crt_init_state;
-RTLD_LOCAL extern RtldCallback const *crt_init_begin, *crt_init_end;
-RTLD_LOCAL extern RtldCallback const *crt_fini_begin, *crt_fini_end;
-RTLD_LOCAL extern const unsigned char crt_dso_handle[];
-RTLD_LOCAL extern const struct ExitEntry *crt_exit_begin, *crt_exit_end;
-RTLD_LOCAL extern volatile size_t crt_exit_count;
+STARTUP_LOCAL extern const uintptr_t crt_init_dso_arguments[21];
+STARTUP_LOCAL extern const struct RelroArguments crt_relro_arguments;
+STARTUP_LOCAL extern volatile uint32_t crt_init_state;
+STARTUP_LOCAL extern StartupCallback const *crt_init_begin, *crt_init_end;
+STARTUP_LOCAL extern StartupCallback const *crt_fini_begin, *crt_fini_end;
+STARTUP_LOCAL extern const unsigned char crt_dso_handle[];
+STARTUP_LOCAL extern const struct ExitEntry *crt_exit_begin, *crt_exit_end;
+STARTUP_LOCAL extern volatile size_t crt_exit_count;
 
 extern uint32_t init_dso(uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t,
                          uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t,
@@ -42,8 +42,8 @@ void module_init(void) {
 
     const struct RelroArguments *r = &crt_relro_arguments;
     protect_relro(r->start, r->lazy_end, r->end, r->module, r->metadata);
-    RtldCallback const *end = crt_init_end;
-    for (RtldCallback const *p = crt_init_begin; p < end; ++p)
+    StartupCallback const *end = crt_init_end;
+    for (StartupCallback const *p = crt_init_begin; p < end; ++p)
         (*p)();
 }
 
@@ -67,7 +67,7 @@ void finalize_module_atexit(const void *dso_handle, size_t start, size_t end) {
 
 void module_fini(void) {
     finalize_module_atexit(crt_dso_handle, 0, crt_exit_count);
-    RtldCallback const *begin = crt_fini_begin;
-    for (RtldCallback const *p = crt_fini_end; p > begin;)
+    StartupCallback const *begin = crt_fini_begin;
+    for (StartupCallback const *p = crt_fini_end; p > begin;)
         (*--p)();
 }

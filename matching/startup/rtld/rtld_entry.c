@@ -1,11 +1,11 @@
-#include "rtld.h"
+#include "../include/rtld.h"
 
-RTLD_LOCAL extern const unsigned char rtld_image_start[], rtld_image_end[];
-RTLD_LOCAL extern unsigned char rtld_bss_start[], rtld_bss_end[];
-RTLD_LOCAL extern const struct RtldDyn rtld_dynamic[];
+STARTUP_LOCAL extern const unsigned char rtld_image_start[], rtld_image_end[];
+STARTUP_LOCAL extern unsigned char rtld_bss_start[], rtld_bss_end[];
+STARTUP_LOCAL extern const struct RtldDyn rtld_dynamic[];
 
 extern void sdk_start(uintptr_t thread_handle, uintptr_t argument_block,
-                      RtldCallback early, RtldCallback init, RtldCallback fini);
+                      StartupCallback early, StartupCallback init, StartupCallback fini);
 
 /* The entry adapter routes nonzero x0 to the exception path and falls into this
  * body for a normal process start. Only the low 32 bits of x1 reach the SDK.
@@ -16,9 +16,9 @@ _Noreturn void rtld_entry(uintptr_t exception, uint32_t thread_handle) {
     apply_loader_self_relocations((uintptr_t)rtld_image_start, rtld_dynamic);
     initialize_module_loader((uintptr_t)rtld_image_start, rtld_dynamic);
 
-    RtldCallback early = get_early_sdk_callback();
-    RtldCallback init = get_module_init_callback();
-    RtldCallback fini = get_module_fini_callback();
+    StartupCallback early = get_early_sdk_callback();
+    StartupCallback init = get_module_init_callback();
+    StartupCallback fini = get_module_fini_callback();
     sdk_start(thread_handle, (uintptr_t)rtld_image_end, early, init, fini);
     for (;;) {}
 }

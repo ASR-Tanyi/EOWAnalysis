@@ -17,6 +17,7 @@ from match_startup import rebuild
 
 
 RTLD = BASE["rtld"]
+SDK = BASE["sdk"]
 ARGS = tuple(getattr(registers, f"UC_ARM64_REG_X{i}") for i in range(30))
 STACK = 0x10010000
 DATA = 0x10020000
@@ -34,7 +35,7 @@ class StartupTests(unittest.TestCase):
         cls.out = Path(temp.name)
         cls.image = Image(ROOT / "ExeFS", "rtld")
         selectors = ("rtld:0x0", "rtld:0x2010", "rtld:0x1a40", "rtld:0x1730", "rtld:0x1740", "rtld:0x1750",
-                     "sdk:0x110dd0", "main:0x10")
+                     "sdk:0x110dd0", "main:0x10", "sdk:0x149654", "sdk:0x1505b0", "sdk:0x1374d4")
         uri = (ROOT / "build/index.sqlite").as_uri() + "?mode=ro"
         with closing(sqlite3.connect(uri, uri=True)) as db:
             cls.reports = rebuild(db, ROOT / "ExeFS", cls.out, selectors, ("O1", "O2", "Os"))
@@ -197,6 +198,127 @@ class StartupTests(unittest.TestCase):
                         self.assertEqual(uc.reg_read(ARGS[0]), DATA + offset)
                         self.assertEqual(bytes(uc.mem_read(DATA, len(data))),
                                          data[:offset] + b"\xa5" * size + data[offset + size:])
+
+    def sdk_cpu(self, rva, filename, mapped_addresses):
+        uc = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
+        code = (self.out / "sdk" / f"{rva:x}" / filename).read_bytes()
+        entry = SDK + rva
+        pages = {entry & ~0xfff, (entry + len(code) - 1) & ~0xfff, DATA, STACK - 0x1000}
+        pages.update(addr & ~0xfff for addr in mapped_addresses)
+        for page in pages:
+            uc.mem_map(page, 0x1000)
+        uc.mem_write(entry, code)
+        uc.reg_write(registers.UC_ARM64_REG_SP, STACK)
+        uc.reg_write(registers.UC_ARM64_REG_LR, STOP)
+        return uc
+
+    def test_process_region_queries_and_error_result(self):
+        query, abort = SDK + 0x17566c, SDK + 0x6464d0
+        ids = (4, 5, 2, 3, 12, 13)
+        handle = 0xffff8001
+        sentinel = 0xcccccccccccccccc
+        values = {info: 0x200000 * (i + 1) for i, info in enumerate(ids)}
+        for fail_at in (None, 2):
+            for filename in ("original.bin", "rebuilt.bin"):
+                with self.subTest(fail_at=fail_at, filename=filename):
+                    uc = self.sdk_cpu(0x149654, filename, (query, abort))
+                    uc.mem_write(DATA, struct.pack("<6Q", *(sentinel,) * 6))
+                    for reg, value in zip(ARGS, (DATA, handle)):
+                        uc.reg_write(reg, value)
+                    seen = []
+
+                    def on_call(cpu, address, size, user_data):
+                        if address == query:
+                            out, info, process, sub_id = (cpu.reg_read(reg) for reg in ARGS[:4])
+                            seen.append((info, process, sub_id))
+                            cpu.mem_write(out, struct.pack("<Q", values[info]))
+                            cpu.reg_write(ARGS[0], 0x1234 if info == fail_at else 0)
+                            cpu.reg_write(registers.UC_ARM64_REG_PC, cpu.reg_read(registers.UC_ARM64_REG_LR))
+                        elif address == abort:
+                            seen.append(struct.unpack("<I", cpu.mem_read(cpu.reg_read(ARGS[0]), 4))[0])
+                            cpu.emu_stop()
+
+                    uc.hook_add(UC_HOOK_CODE, on_call)
+                    uc.emu_start(SDK + 0x149654, STOP, count=1000)
+                    count = len(ids) if fail_at is None else ids.index(fail_at)
+                    expected = [(info, handle, 0) for info in ids[:count]]
+                    if fail_at is not None:
+                        expected.extend(((fail_at, handle, 0), 0x1234))
+                    self.assertEqual(seen, expected)
+                    self.assertEqual(struct.unpack("<6Q", uc.mem_read(DATA, 48)),
+                                     tuple(values[info] for info in ids[:count]) + (sentinel,) * (6 - count))
+
+    def test_relro_permission_calls_for_module_flags(self):
+        permission, attribute = SDK + 0x1754bc, SDK + 0x1754c4
+        got = SDK + 0xb66e20
+        head, module, other = DATA + 0x20, DATA + 0x100, DATA + 0x200
+        start, lazy_end, end = 0x12000000, 0x12002000, 0x12005000
+        read_only = (permission, start, 0x2000, 1)
+        lock_first = (attribute, start, 0x2000, 0x10, 0x10)
+        lock_all = (attribute, start, 0x5000, 0x10, 0x10)
+        lock_last = (attribute, lazy_end, 0x3000, 0x10, 0x10)
+        cases = [
+            (0, False, 0, [read_only, lock_first, lock_last]),
+            (0, False, 1, [read_only, lock_first]),
+            (4, False, 2, [(permission, start, 0x5000, 1), lock_all]),
+            (8, False, 2, [lock_all]),
+            (8, False, 1, []),
+            (0, True, 2, []),
+        ]
+        for flags, auxiliary, modules, expected in cases:
+            for filename in ("original.bin", "rebuilt.bin"):
+                with self.subTest(flags=flags, auxiliary=auxiliary, modules=modules, filename=filename):
+                    uc = self.sdk_cpu(0x1505b0, filename, (permission, attribute, got))
+                    uc.mem_write(got, struct.pack("<Q", DATA))
+                    uc.mem_write(DATA, struct.pack("<Q", head if modules else 0))
+                    uc.mem_write(head + 8, struct.pack("<Q", module))
+                    uc.mem_write(module + 8, struct.pack("<Q", other if modules == 2 else head))
+                    uc.mem_write(other + 8, struct.pack("<Q", head))
+                    uc.mem_write(module + 0x20, struct.pack("<Q", DATA if auxiliary else 0))
+                    uc.mem_write(module + 0xc3, bytes([flags]))
+                    for reg, value in zip(ARGS, (start, lazy_end, end, module)):
+                        uc.reg_write(reg, value)
+                    seen = []
+
+                    def on_call(cpu, address, size, user_data):
+                        if address in (permission, attribute):
+                            count = 3 if address == permission else 4
+                            seen.append((address, *(cpu.reg_read(reg) for reg in ARGS[:count])))
+                            cpu.reg_write(ARGS[0], 0)
+                            cpu.reg_write(registers.UC_ARM64_REG_PC, cpu.reg_read(registers.UC_ARM64_REG_LR))
+
+                    uc.hook_add(UC_HOOK_CODE, on_call)
+                    uc.emu_start(SDK + 0x1505b0, STOP, count=1000)
+                    self.assertEqual(uc.reg_read(registers.UC_ARM64_REG_PC), STOP)
+                    self.assertEqual(seen, expected)
+
+    def test_standard_allocator_handoff_rounds_the_heap(self):
+        init_heap, allocate_tls = SDK + 0x64a630, SDK + 0x646860
+        unaligned = 0x14000111
+        seen_expected = [(init_heap, DATA + 0x18, 0x14001000, 0x8000, 0),
+                         (allocate_tls, DATA + 0x10, SDK + 0x1375a0)]
+        for filename in ("original.bin", "rebuilt.bin"):
+            with self.subTest(filename=filename):
+                uc = self.sdk_cpu(0x1374d4, filename, (init_heap, allocate_tls))
+                for reg, value in zip(ARGS, (DATA, unaligned, 0x8fff, 1)):
+                    uc.reg_write(reg, value)
+                seen = []
+
+                def on_call(cpu, address, size, user_data):
+                    if address in (init_heap, allocate_tls):
+                        count = 4 if address == init_heap else 2
+                        seen.append((address, *(cpu.reg_read(reg) for reg in ARGS[:count])))
+                        if address == allocate_tls:
+                            cpu.mem_write(cpu.reg_read(ARGS[0]), struct.pack("<I", 9))
+                        cpu.reg_write(ARGS[0], 0)
+                        cpu.reg_write(registers.UC_ARM64_REG_PC, cpu.reg_read(registers.UC_ARM64_REG_LR))
+
+                uc.hook_add(UC_HOOK_CODE, on_call)
+                uc.emu_start(SDK + 0x1374d4, STOP, count=1000)
+                self.assertEqual(uc.reg_read(registers.UC_ARM64_REG_PC), STOP)
+                self.assertEqual(seen, seen_expected)
+                self.assertEqual(bytes(uc.mem_read(DATA, 2)), b"\x01\x01")
+                self.assertEqual(struct.unpack("<I", uc.mem_read(DATA + 0x10, 4))[0], 9)
 
     def test_self_relocations_match_the_original(self):
         def relocate(payload, dynamic_rva, compiled):
