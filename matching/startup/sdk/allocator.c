@@ -8,6 +8,13 @@ struct TlsHeapCache {
     uintptr_t reserved;
     void *(*allocate)(struct TlsHeapCache *, size_t, size_t);
     int (*release)(struct TlsHeapCache *, void *);
+    unsigned char reserved18[0x28];
+    const struct TlsHeapCacheState *state;
+};
+
+struct TlsHeapCacheState {
+    unsigned char reserved00[0x30];
+    void *malloc0;
 };
 
 struct CachedHeap {
@@ -46,9 +53,9 @@ extern void *central_heap_allocate(struct CentralHeap *heap, size_t size, size_t
 extern void central_heap_free(struct CentralHeap *heap, void *memory);
 extern void cached_heap_query(struct CachedHeap *cache, uint32_t action);
 extern void finalize_tls_heap_cache(struct TlsHeapCache *cache);
-extern void *tls_heap_cache_malloc0(struct TlsHeapCache *cache);
+extern void *tls_heap_cache_malloc0(const struct TlsHeapCache *cache);
 
-void finalize_thread_heap(void *cache);
+void finalize_thread_heap(uintptr_t cache);
 void cached_heap_reset(struct CachedHeap *cache, struct TlsHeapCache *replacement);
 void *cached_heap_allocate(struct CachedHeap *cache, size_t size, size_t align);
 int cached_heap_free(struct CachedHeap *cache, void *memory);
@@ -99,9 +106,13 @@ void initialize_standard_allocator(struct StandardAllocator *allocator, void *me
     allocator->state.flags.initialized = true;
 }
 
-void finalize_thread_heap(void *cache) {
+void finalize_thread_heap(uintptr_t cache) {
     if (cache)
-        finalize_tls_heap_cache(cache);
+        finalize_tls_heap_cache((struct TlsHeapCache *)cache);
+}
+
+void *tls_heap_cache_malloc0(const struct TlsHeapCache *cache) {
+    return cache->state->malloc0;
 }
 
 void *standard_allocate(struct StandardAllocator *allocator, size_t size, size_t align) {

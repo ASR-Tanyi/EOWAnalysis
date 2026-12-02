@@ -1,5 +1,56 @@
 #include "../include/startup.h"
 
+uint32_t svc_get_thread_priority(int32_t *priority, uint32_t handle) {
+    int32_t *volatile out = priority;
+    register uintptr_t x0 __asm__("x0") = (uintptr_t)priority;
+    register uintptr_t x1 __asm__("x1") = handle;
+    __asm__ volatile("svc #0x0c" : "+r"(x0), "+r"(x1) : : "memory", "cc");
+    *out = (int32_t)x1;
+    return (uint32_t)x0;
+}
+
+uint32_t svc_get_thread_id(uint64_t *id, uint32_t handle) {
+    uint64_t *volatile out = id;
+    register uintptr_t x0 __asm__("x0") = (uintptr_t)id;
+    register uintptr_t x1 __asm__("x1") = handle;
+    __asm__ volatile("svc #0x25" : "+r"(x0), "+r"(x1) : : "memory", "cc");
+    *out = x1;
+    return (uint32_t)x0;
+}
+
+uint32_t svc_arbitrate_lock(uint32_t owner, uint32_t *lock, uint32_t requester) {
+    register uint32_t w0 __asm__("w0") = owner;
+    register uint32_t *x1 __asm__("x1") = lock;
+    register uint32_t w2 __asm__("w2") = requester;
+    __asm__ volatile("svc #0x1a" : "+r"(w0) : "r"(x1), "r"(w2) : "memory", "cc");
+    return w0;
+}
+
+uint32_t svc_arbitrate_unlock(uint32_t *lock) {
+    register uintptr_t x0 __asm__("x0") = (uintptr_t)lock;
+    __asm__ volatile("svc #0x1b" : "+r"(x0) : : "memory", "cc");
+    return (uint32_t)x0;
+}
+
+uint32_t svc_wait_process_wide_key(uint32_t *lock, uint32_t *key, uint32_t tag, int64_t timeout) {
+    register uintptr_t x0 __asm__("x0") = (uintptr_t)lock;
+    register uint32_t *x1 __asm__("x1") = key;
+    register uint32_t w2 __asm__("w2") = tag;
+    register int64_t x3 __asm__("x3") = timeout;
+    __asm__ volatile("svc #0x1c" : "+r"(x0) : "r"(x1), "r"(w2), "r"(x3) : "memory", "cc");
+    return (uint32_t)x0;
+}
+
+void svc_signal_process_wide_key(uint32_t *key, int32_t count) {
+    register uint32_t *x0 __asm__("x0") = key;
+    register int32_t w1 __asm__("w1") = count;
+    __asm__ volatile("svc #0x1d" : : "r"(x0), "r"(w1) : "memory", "cc");
+}
+
+void svc_exit_process(void) {
+    __asm__ volatile("svc #0x07" : : : "memory", "cc");
+}
+
 uint32_t svc_set_memory_permission(uintptr_t address, size_t size, uint32_t permissions) {
     register uintptr_t x0 __asm__("x0") = address;
     register size_t x1 __asm__("x1") = size;

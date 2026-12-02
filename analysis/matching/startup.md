@@ -1,12 +1,14 @@
 # Startup rebuild results
 
-The native C pass starts at `rtld+0x0` and follows callees in breadth-first order. It covers **130 functions**, with **65 byte-for-byte AArch64 matches** at their linked analysis addresses.
+The native C pass starts at `rtld+0x0` and follows callees in breadth-first order. It covers **164 functions**, with **86 byte-for-byte AArch64 matches** at their linked analysis addresses.
 
-The SDK pass added 72 functions, including 40 exact matches. It follows the startup calls into process memory queries, libc, service initialization, TLS, the standard allocator and RELRO. The SDK and loader use the same C source for byte fill and byte copy. Both binaries contain identical original bytes for the respective routines.
+The thread and shutdown pass adds 34 functions, including 21 exact matches. The main-thread constructor queries the stack mapping, kernel priority and thread ID, then loads `TPIDR_EL0` from the Horizon TLS record. Application TLS slots are searched from 0 to 15. SDK slots are searched from 31 down to 17. Slot 16 is skipped by both searches. [Thread and TLS source](../../matching/startup/sdk/os_thread.c)
+
+The lock code follows the owner handle and waiter bit through the exclusive operations and kernel arbitration. The writer lock waits on its condition key until active readers drain. Release wakes a waiting writer first, or broadcasts to the readers when there are no waiting writers. Quick exit pops callbacks in reverse registration order, releases the registry lock around each call and returns with the lock held for `_Exit`. [Lock source](../../matching/startup/sdk/os_locks.c) · [Quick-exit source](../../matching/startup/libc/sdk_libc.c) · [Horizon SVC ABI](https://switchbrew.org/wiki/SVC)
 
 The linked `rtld_entry` measures 204 bytes against 196 original bytes, with 145 differing bytes. The compiler-generated boot body measures 132 bytes against 124 original bytes. A 72-byte adapter emits the NSO header and dispatches exceptions. Clang emits a stack frame in the boot body.
 
-The walk has 106 assembly bridges and 1,658 pending entries. It reaches 1,622 constructor targets from `DT_INIT_ARRAY`. Pending work includes `UserExceptionHandler` at `sdk+0x14a5b8`, `__nnmusl_init_dso` at `sdk+0x98e20`, and `nnMain` at `main+0x360b70`.
+The walk has 116 assembly bridges and 1,649 pending entries. It reaches 1,622 constructor targets from `DT_INIT_ARRAY`. Pending work includes `UserExceptionHandler` at `sdk+0x14a5b8`, `__nnmusl_init_dso` at `sdk+0x98e20`, and `nnMain` at `main+0x360b70`. The quick-exit callback transfer at `sdk+0x56b26c` remains indirect because the callback is read from the runtime registry.
 
 Compiler `clang version 22.1.8`, target `aarch64-linux-musl`, CPU `cortex_a57`. The score counts differing bytes at the same offset and any extra or missing tail bytes. Each function directory contains the compiler profiles in `report.json` and the instruction comparison in `diff.txt`.
 
@@ -116,6 +118,9 @@ Compiler `clang version 22.1.8`, target `aarch64-linux-musl`, CPU `cortex_a57`. 
 | `svc_set_memory_permission` | [sdk+0x1754bc](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/1754bc/rebuild) | [horizon/svc.c](../../matching/startup/horizon/svc.c) | 8 | 8 | **0** |
 | `svc_set_memory_attribute` | [sdk+0x1754c4](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/1754c4/rebuild) | [horizon/svc.c](../../matching/startup/horizon/svc.c) | 8 | 8 | **0** |
 | `exit_thread_manager` | [sdk+0x140cd8](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/140cd8/rebuild) | [sdk/os_thread.c](../../matching/startup/sdk/os_thread.c) | 12 | 12 | **0** |
+| `nn::os::detail::ThreadManagerImplByHorizon::ThreadManagerImplByHorizon` | [sdk+0x147e8c](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/147e8c/rebuild) | [sdk/os_thread.c](../../matching/startup/sdk/os_thread.c) | 204 | 204 | 44 |
+| `nn::os::detail::InternalCriticalSectionImplByHorizon::Enter` | [sdk+0x1497fc](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/1497fc/rebuild) | [sdk/os_locks.c](../../matching/startup/sdk/os_locks.c) | 152 | 144 | 115 |
+| `nn::os::detail::InternalCriticalSectionImplByHorizon::Leave` | [sdk+0x1498e0](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/1498e0/rebuild) | [sdk/os_locks.c](../../matching/startup/sdk/os_locks.c) | 92 | 80 | 56 |
 | `nn::os::InitializeReaderWriterLock` | [sdk+0x13f610](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/13f610/rebuild) | [sdk/os_thread.c](../../matching/startup/sdk/os_thread.c) | 80 | 80 | **0** |
 | `nn::os::detail::DebugImplByHorizon::QueryMemoryInfo` | [sdk+0x14705c](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/14705c/rebuild) | [sdk/sdk_os_startup.c](../../matching/startup/sdk/sdk_os_startup.c) | 192 | 192 | 89 |
 | `__memcpy_aarch64` | [sdk+0x5b0d00](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/5b0d00/rebuild) | [libc/memory.c](../../matching/startup/libc/memory.c) | 556 | 384 | 537 |
@@ -130,6 +135,10 @@ Compiler `clang version 22.1.8`, target `aarch64-linux-musl`, CPU `cortex_a57`. 
 | `nn::os::IsVirtualAddressMemoryEnabled` | [sdk+0x1447f0](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/1447f0/rebuild) | [sdk/os_regions.c](../../matching/startup/sdk/os_regions.c) | 16 | 16 | **0** |
 | `nn::os::SdkAllocateTlsSlot` | [sdk+0x143af0](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/143af0/rebuild) | [sdk/os_thread.c](../../matching/startup/sdk/os_thread.c) | 64 | 56 | 47 |
 | `exit_process_with_zero_status` | [sdk+0x140ce4](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/140ce4/rebuild) | [sdk/os_thread.c](../../matching/startup/sdk/os_thread.c) | 16 | 16 | **0** |
+| `svc_get_thread_priority` | [sdk+0x17552c](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/17552c/rebuild) | [horizon/svc.c](../../matching/startup/horizon/svc.c) | 24 | 32 | 29 |
+| `svc_get_thread_id` | [sdk+0x175644](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/175644/rebuild) | [horizon/svc.c](../../matching/startup/horizon/svc.c) | 24 | 32 | 29 |
+| `svc_arbitrate_lock` | [sdk+0x1755e4](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/1755e4/rebuild) | [horizon/svc.c](../../matching/startup/horizon/svc.c) | 8 | 8 | **0** |
+| `svc_arbitrate_unlock` | [sdk+0x1755ec](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/1755ec/rebuild) | [horizon/svc.c](../../matching/startup/horizon/svc.c) | 8 | 8 | **0** |
 | `nn::os::detail::ThreadManagerImplByHorizon::GetThreadAvailableCoreMask` | [sdk+0x1487b0](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/1487b0/rebuild) | [sdk/os_thread.c](../../matching/startup/sdk/os_thread.c) | 68 | 68 | 11 |
 | `nn::os::GetTlsValue` | [sdk+0x143b50](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/143b50/rebuild) | [sdk/os_thread.c](../../matching/startup/sdk/os_thread.c) | 20 | 20 | **0** |
 | `nn::nlibsdk::heap::CachedHeap::Reset` | [sdk+0x137354](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/137354/rebuild) | [sdk/allocator.c](../../matching/startup/sdk/allocator.c) | 48 | 48 | 10 |
@@ -138,9 +147,36 @@ Compiler `clang version 22.1.8`, target `aarch64-linux-musl`, CPU `cortex_a57`. 
 | `nn::os::SetTlsValue` | [sdk+0x143b70](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/143b70/rebuild) | [sdk/os_thread.c](../../matching/startup/sdk/os_thread.c) | 20 | 20 | **0** |
 | `nn::nlibsdk::heap::CachedHeap::Finalize` | [sdk+0x137328](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/137328/rebuild) | [sdk/allocator.c](../../matching/startup/sdk/allocator.c) | 44 | 44 | **0** |
 | `nn::nlibsdk::heap::CachedHeap::Free` | [sdk+0x137044](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/137044/rebuild) | [sdk/allocator.c](../../matching/startup/sdk/allocator.c) | 32 | 28 | 27 |
+| `nn::os::detail::SetupThreadObjectUnsafe` | [sdk+0x1417c0](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/1417c0/rebuild) | [sdk/os_thread.c](../../matching/startup/sdk/os_thread.c) | 232 | 196 | 170 |
 | `nn::os::detail::InternalConditionVariableImplByHorizon::InternalConditionVariableImplByHorizon` | [sdk+0x1491a0](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/1491a0/rebuild) | [sdk/os_thread.c](../../matching/startup/sdk/os_thread.c) | 8 | 8 | **0** |
 | `nn::os::detail::InternalCriticalSectionImplByHorizon::IsLockedByCurrentThread` | [sdk+0x14993c](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/14993c/rebuild) | [sdk/os_thread.c](../../matching/startup/sdk/os_thread.c) | 32 | 32 | 17 |
+| `nn::os::AcquireWriteLock` | [sdk+0x13f6a0](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/13f6a0/rebuild) | [sdk/os_locks.c](../../matching/startup/sdk/os_locks.c) | 4 | 4 | **0** |
+| `nn::os::ReleaseWriteLock` | [sdk+0x13f6c0](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/13f6c0/rebuild) | [sdk/os_locks.c](../../matching/startup/sdk/os_locks.c) | 36 | 36 | **0** |
 | `nn::os::detail::VammManager::IsVirtualAddressMemoryEnabled` | [sdk+0x145bac](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/145bac/rebuild) | [sdk/os_regions.c](../../matching/startup/sdk/os_regions.c) | 64 | 64 | 27 |
+| `nn::os::detail::TlsManager::AllocateTlsSlot` | [sdk+0x144df8](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/144df8/rebuild) | [sdk/os_thread.c](../../matching/startup/sdk/os_thread.c) | 228 | 220 | 195 |
 | `quick_exit` | [sdk+0x58d790](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/58d790/rebuild) | [libc/sdk_libc.c](../../matching/startup/libc/sdk_libc.c) | 28 | 28 | **0** |
+| `tls_slot_noop_destructor` | [sdk+0x144ee0](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/144ee0/rebuild) | [sdk/os_thread.c](../../matching/startup/sdk/os_thread.c) | 4 | 4 | **0** |
+| `nn::nlibsdk::heap::TlsHeapCache::GetMalloc0Ptr` | [sdk+0x12f87c](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/12f87c/rebuild) | [sdk/allocator.c](../../matching/startup/sdk/allocator.c) | 12 | 12 | **0** |
+| `run_quick_exit_callbacks` | [sdk+0x56b220](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/56b220/rebuild) | [libc/sdk_libc.c](../../matching/startup/libc/sdk_libc.c) | 116 | 108 | 94 |
+| `nn::os::detail::ReaderWriterLockImplByHorizon::AcquireWriteLock` | [sdk+0x14a230](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/14a230/rebuild) | [sdk/os_locks.c](../../matching/startup/sdk/os_locks.c) | 480 | 484 | 443 |
+| `nn::os::detail::ReaderWriterLockImplByHorizon::ReleaseWriteLock` | [sdk+0x14a4b0](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/14a4b0/rebuild) | [sdk/os_locks.c](../../matching/startup/sdk/os_locks.c) | 264 | 192 | 205 |
+| `nn::os::detail::TlsManager::SearchUnusedTlsSlotUnsafe` | [sdk+0x144948](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/144948/rebuild) | [sdk/os_thread.c](../../matching/startup/sdk/os_thread.c) | 636 | 512 | 489 |
+| `nn::os::detail::ThreadManager::SetZeroToAllThreadsTlsSafe` | [sdk+0x142010](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/142010/rebuild) | [sdk/os_thread.c](../../matching/startup/sdk/os_thread.c) | 104 | 92 | 78 |
+| `lock_quick_exit_callbacks` | [sdk+0x56ed80](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/56ed80/rebuild) | [libc/sdk_libc.c](../../matching/startup/libc/sdk_libc.c) | 4 | 4 | **0** |
+| `unlock_quick_exit_callbacks` | [sdk+0x56ed90](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/56ed90/rebuild) | [libc/sdk_libc.c](../../matching/startup/libc/sdk_libc.c) | 4 | 4 | **0** |
+| `_Exit` | [sdk+0x56b1e0](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/56b1e0/rebuild) | [libc/sdk_libc.c](../../matching/startup/libc/sdk_libc.c) | 12 | 12 | **0** |
+| `lock_libc_mutex` | [sdk+0x5b15a0](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/5b15a0/rebuild) | [libc/sdk_libc.c](../../matching/startup/libc/sdk_libc.c) | 4 | 4 | **0** |
+| `unlock_libc_mutex` | [sdk+0x5b15b0](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/5b15b0/rebuild) | [libc/sdk_libc.c](../../matching/startup/libc/sdk_libc.c) | 4 | 4 | **0** |
+| `exit_libc_process` | [sdk+0x5b1600](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/5b1600/rebuild) | [libc/sdk_libc.c](../../matching/startup/libc/sdk_libc.c) | 12 | 12 | **0** |
+| `nn::os::detail::InternalConditionVariableImplByHorizon::Wait` | [sdk+0x1491d8](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/1491d8/rebuild) | [sdk/os_locks.c](../../matching/startup/sdk/os_locks.c) | 108 | 108 | 18 |
+| `nn::os::detail::InternalConditionVariableImplByHorizon::Signal` | [sdk+0x1491b0](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/1491b0/rebuild) | [sdk/os_locks.c](../../matching/startup/sdk/os_locks.c) | 20 | 20 | **0** |
+| `nn::os::detail::InternalConditionVariableImplByHorizon::Broadcast` | [sdk+0x1491c4](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/1491c4/rebuild) | [sdk/os_locks.c](../../matching/startup/sdk/os_locks.c) | 20 | 20 | **0** |
+| `svc_wait_process_wide_key` | [sdk+0x1755f4](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/1755f4/rebuild) | [horizon/svc.c](../../matching/startup/horizon/svc.c) | 8 | 8 | **0** |
+| `svc_signal_process_wide_key` | [sdk+0x1755fc](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/1755fc/rebuild) | [horizon/svc.c](../../matching/startup/horizon/svc.c) | 8 | 8 | **0** |
+| `nnosExitProcess` | [sdk+0x1446b0](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/1446b0/rebuild) | [sdk/os_thread.c](../../matching/startup/sdk/os_thread.c) | 24 | 24 | **0** |
+| `nn::os::GetCurrentThread` | [sdk+0x140b10](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/140b10/rebuild) | [sdk/os_thread.c](../../matching/startup/sdk/os_thread.c) | 12 | 12 | **0** |
+| `exit_process_from_thread_manager` | [sdk+0x1446c8](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/1446c8/rebuild) | [sdk/os_thread.c](../../matching/startup/sdk/os_thread.c) | 12 | 12 | **0** |
+| `exit_process_or_abort` | [sdk+0x1446d4](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/1446d4/rebuild) | [sdk/os_thread.c](../../matching/startup/sdk/os_thread.c) | 16 | 16 | **0** |
+| `svc_exit_process` | [sdk+0x1754f4](https://asr-tanyi.github.io/EOWAnalysis/#fn/sdk/1754f4/rebuild) | [horizon/svc.c](../../matching/startup/horizon/svc.c) | 8 | 8 | **0** |
 
 Run `python tools/match_startup.py` after [indexing the ExeFS](../../README.md#reproduce-the-analysis) to save the call walk, instruction diffs and linked candidates. [Linker bindings](../../matching/startup/layout.json) · [Entry adapter](../../matching/startup/rtld/rtld_entry.S)

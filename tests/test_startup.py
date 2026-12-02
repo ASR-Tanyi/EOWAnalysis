@@ -38,7 +38,9 @@ class StartupTests(unittest.TestCase):
         cls.out = Path(temp.name)
         cls.image = Image(ROOT / "ExeFS", "rtld")
         selectors = ("rtld:0x0", "rtld:0x2010", "rtld:0x1a40", "rtld:0x1730", "rtld:0x1740", "rtld:0x1750",
-                     "sdk:0x110dd0", "main:0x10", "sdk:0x149654", "sdk:0x1505b0", "sdk:0x1374d4")
+                     "sdk:0x110dd0", "main:0x10", "sdk:0x149654", "sdk:0x1505b0", "sdk:0x1374d4",
+                     "sdk:0x144df8", "sdk:0x144948", "sdk:0x1497fc", "sdk:0x14a230", "sdk:0x14a4b0",
+                     "sdk:0x56b220")
         uri = (ROOT / "build/index.sqlite").as_uri() + "?mode=ro"
         with closing(sqlite3.connect(uri, uri=True)) as db:
             cls.reports = rebuild(db, ROOT / "ExeFS", cls.out, selectors, ("O1", "O2", "Os"))
@@ -322,6 +324,138 @@ class StartupTests(unittest.TestCase):
                 self.assertEqual(seen, seen_expected)
                 self.assertEqual(bytes(uc.mem_read(DATA, 2)), b"\x01\x01")
                 self.assertEqual(struct.unpack("<I", uc.mem_read(DATA + 0x10, 4))[0], 9)
+
+    def test_tls_slot_selection_respects_application_limit_and_sdk_range(self):
+        enter, leave, search, clear = (SDK + rva for rva in (0x64a810, 0x64a830, 0x64b5c0, 0x64b1f0))
+        manager_slot, noop = SDK + 0xb66d70, SDK + 0x144ee0
+        tls, thread, output, manager = DATA + 0x200, DATA + 0x400, DATA + 0x600, DATA + 0x800
+        thread_lock, table_lock = thread + 0x1a8, DATA + 0x108
+        callback = DATA + 0x700
+        locks = [(enter, thread_lock), (enter, table_lock), (leave, table_lock), (leave, thread_lock)]
+
+        cases = [(False, 1, callback, 1), (False, 16, callback, None), (True, 16, 0, 30)]
+        for sdk_slot, used, destructor, index in cases:
+            for filename in ("original.bin", "rebuilt.bin"):
+                with self.subTest(sdk_slot=sdk_slot, used=used, filename=filename):
+                    uc = self.sdk_cpu(0x144df8, filename, (enter, leave, search, clear, manager_slot))
+                    path = self.out / "sdk" / "144948" / filename
+                    uc.mem_write(SDK + 0x144948, path.read_bytes())
+                    uc.mem_write(manager_slot, struct.pack("<Q", manager))
+                    uc.mem_write(tls + 0x1f8, struct.pack("<Q", thread))
+                    uc.mem_write(DATA, struct.pack("<iI32Q", used, 0, callback, *([0] * 30), callback))
+                    uc.mem_write(output, struct.pack("<I", 0xfeed))
+                    uc.reg_write(registers.UC_ARM64_REG_TPIDRRO_EL0, tls)
+                    for reg, value in zip(ARGS, (DATA, output, destructor, sdk_slot)):
+                        uc.reg_write(reg, value)
+                    seen = []
+
+                    def on_call(cpu, address, size, user_data):
+                        if address == search:
+                            cpu.reg_write(registers.UC_ARM64_REG_PC, SDK + 0x144948)
+                        elif address in (enter, leave, clear):
+                            count = 2 if address == clear else 1
+                            seen.append((address, *(cpu.reg_read(reg) for reg in ARGS[:count])))
+                            cpu.reg_write(registers.UC_ARM64_REG_PC, cpu.reg_read(registers.UC_ARM64_REG_LR))
+
+                    uc.hook_add(UC_HOOK_CODE, on_call)
+                    uc.emu_start(SDK + 0x144df8, STOP, count=1000)
+                    self.assertEqual(uc.reg_read(registers.UC_ARM64_REG_PC), STOP)
+                    self.assertEqual(uc.reg_read(ARGS[0]), int(index is not None))
+                    count, = struct.unpack("<i", uc.mem_read(DATA, 4))
+                    actual, = struct.unpack("<I", uc.mem_read(output, 4))
+                    if index is None:
+                        self.assertEqual((actual, count, seen), (0xfeed, used, locks))
+                    else:
+                        self.assertEqual((actual, count), (index, used + int(not sdk_slot)))
+                        self.assertEqual(seen, [*locks, (clear, manager + 0xf0, index)])
+                        pointer, = struct.unpack("<Q", uc.mem_read(DATA + 8 + 8 * index, 8))
+                        self.assertEqual(pointer, destructor or noop)
+
+    def test_writer_lock_waits_for_readers_and_signals_the_next_writer(self):
+        arbitrate, unlock, wait, signal, broadcast = (
+            SDK + rva for rva in (0x1755e4, 0x1755ec, 0x64a820, 0x64a860, 0x64a840))
+        tls, thread = DATA + 0x200, DATA + 0x500
+        handle, other, waiters = 0x1234, 0x5678, 1 << 30
+        writer_active, writer_waiting, readers = 1 << 62, 1 << 52, 3 << 32
+
+        cases = [
+            (0x1497fc, 0, 0, 0, handle, 0, 0, []),
+            (0x1497fc, other, 0, 0, handle, 0, 0, [(arbitrate, other, DATA, handle)]),
+            (0x14a230, readers, 0, 0, writer_active | handle, thread, 1, [(wait, DATA + 0x28, DATA)]),
+            (0x14a230, writer_active | handle, thread, 1, writer_active | handle, thread, 2, []),
+            (0x14a4b0, writer_active | handle, thread, 2, writer_active | handle, thread, 1, []),
+            (0x14a4b0, writer_active | writer_waiting | waiters | handle, thread, 1,
+             writer_waiting, 0, 0, [(signal, DATA + 0x28), (unlock, DATA)]),
+            (0x14a4b0, writer_active | (1 << 42) | handle, thread, 1,
+             1 << 42, 0, 0, [(broadcast, DATA + 0x24)]),
+        ]
+        for rva, state, writer, depth, expected_state, expected_writer, expected_depth, expected_calls in cases:
+            for filename in ("original.bin", "rebuilt.bin"):
+                with self.subTest(rva=hex(rva), state=hex(state), depth=depth, filename=filename):
+                    uc = self.sdk_cpu(rva, filename, (arbitrate, unlock, wait, signal, broadcast))
+                    uc.mem_write(tls + 0x1f8, struct.pack("<Q", thread))
+                    uc.mem_write(thread + 0x1b0, struct.pack("<I", handle))
+                    uc.mem_write(DATA, struct.pack("<Q16xQI", state, writer, depth))
+                    uc.reg_write(registers.UC_ARM64_REG_TPIDRRO_EL0, tls)
+                    uc.reg_write(ARGS[0], DATA)
+                    seen = []
+                    arg_counts = {arbitrate: 3, unlock: 1, wait: 2, signal: 1, broadcast: 1}
+
+                    def on_call(cpu, address, size, user_data):
+                        if address not in arg_counts:
+                            return
+                        seen.append((address, *(cpu.reg_read(reg) for reg in ARGS[:arg_counts[address]])))
+                        word, = struct.unpack("<Q", cpu.mem_read(DATA, 8))
+                        if address == wait:
+                            self.assertEqual(word, readers | writer_waiting | handle)
+                            cpu.mem_write(DATA, struct.pack("<Q", word & ~readers))
+                        elif address == arbitrate:
+                            self.assertEqual(word, other | waiters)
+                            cpu.mem_write(DATA, struct.pack("<Q", handle))
+                        elif address == unlock:
+                            self.assertEqual(word, writer_waiting | waiters | handle)
+                            cpu.mem_write(DATA, struct.pack("<Q", word & ~0xffffffff))
+                        cpu.reg_write(ARGS[0], 0)
+                        cpu.reg_write(registers.UC_ARM64_REG_PC, cpu.reg_read(registers.UC_ARM64_REG_LR))
+
+                    uc.hook_add(UC_HOOK_CODE, on_call)
+                    uc.emu_start(SDK + rva, STOP, count=1000)
+                    self.assertEqual(uc.reg_read(registers.UC_ARM64_REG_PC), STOP)
+                    actual = struct.unpack("<Q16xQI", uc.mem_read(DATA, 0x24))
+                    self.assertEqual(actual, (expected_state, expected_writer, expected_depth))
+                    self.assertEqual(seen, expected_calls)
+
+    def test_quick_exit_drains_callbacks_with_registration_unlocked(self):
+        lock, unlock, registry = (SDK + rva for rva in (0x56ed80, 0x56ed90, 0xc49d30))
+        first, second, added = DATA + 0x100, DATA + 0x104, DATA + 0x108
+        for filename in ("original.bin", "rebuilt.bin"):
+            with self.subTest(filename=filename):
+                uc = self.sdk_cpu(0x56b220, filename, (lock, unlock, registry))
+                uc.mem_write(registry, struct.pack("<iI2Q", 2, 0, first, second))
+                seen = []
+                held = False
+
+                def on_call(cpu, address, size, user_data):
+                    nonlocal held
+                    if address in (lock, unlock):
+                        self.assertEqual(cpu.reg_read(ARGS[0]), registry + 4)
+                        self.assertEqual(held, address == unlock)
+                        held = address == lock
+                    elif address in (first, second, added):
+                        self.assertFalse(held)
+                        if address == second:
+                            cpu.mem_write(registry, struct.pack("<iI2Q", 2, 0, first, added))
+                    else:
+                        return
+                    seen.append(address)
+                    cpu.reg_write(registers.UC_ARM64_REG_PC, cpu.reg_read(registers.UC_ARM64_REG_LR))
+
+                uc.hook_add(UC_HOOK_CODE, on_call)
+                uc.emu_start(SDK + 0x56b220, STOP, count=1000)
+                self.assertEqual(uc.reg_read(registers.UC_ARM64_REG_PC), STOP)
+                self.assertEqual(seen, [lock, unlock, second, lock, unlock, added, lock, unlock, first, lock])
+                self.assertTrue(held)
+                self.assertEqual(bytes(uc.mem_read(registry, 4)), bytes(4))
 
     def test_self_relocations_match_the_original(self):
         def relocate(payload, dynamic_rva, compiled):

@@ -89,7 +89,23 @@
       "0x357370": ["observe_application_abort", "Passed to InitializeSdkAbortObserverHolder. Fetches the application interface and dispatches its vtable slot at +0x68 with the abort result."],
       "0x56b160": ["initialize_libc_random_state", "Copies an optional seed into the 8-byte libc state or derives one from its address. Clears the byte at offset 1 in both cases."],
       "0x5b18b0": ["run_libc_init_hooks", "Calls the same no-op hook twice and tail-branches to it for the third invocation."],
-      "0x5b18f0": ["libc_init_hook", "The three startup hook calls from sdk+0x5b18b0 target this single ret instruction."]
+      "0x5b18f0": ["libc_init_hook", "The three startup hook calls from sdk+0x5b18b0 target this single ret instruction."],
+      "0x1446c8": ["exit_process_from_thread_manager", "nnosExitProcess passes the thread manager and calls this non-returning adapter."],
+      "0x1446d4": ["exit_process_or_abort", "Calls the SVC 0x07 wrapper and aborts if execution returns."],
+      "0x144ee0": ["tls_slot_noop_destructor", "AllocateTlsSlot stores the address of this ret instruction when its destructor argument is null."],
+      "0x1754f4": ["svc_exit_process", "Executes Horizon SVC 0x07 at the end of the libc _Exit path."],
+      "0x17552c": ["svc_get_thread_priority", "Executes Horizon SVC 0x0c and stores the returned w1 through the saved x0 pointer."],
+      "0x1755e4": ["svc_arbitrate_lock", "Executes Horizon SVC 0x1a with the owner handle, lock address and requesting handle."],
+      "0x1755ec": ["svc_arbitrate_unlock", "Executes Horizon SVC 0x1b for a lock whose waiters need a kernel handoff."],
+      "0x1755f4": ["svc_wait_process_wide_key", "Executes Horizon SVC 0x1c with the lock, condition key, current thread handle and timeout."],
+      "0x1755fc": ["svc_signal_process_wide_key", "Executes Horizon SVC 0x1d. The condition variable wrappers pass 1 to signal and -1 to broadcast."],
+      "0x175644": ["svc_get_thread_id", "Executes Horizon SVC 0x25 and stores the returned x1 through the saved x0 pointer."],
+      "0x56b220": ["run_quick_exit_callbacks", "Pops callbacks from the registry at sdk+0xc49d30 in reverse registration order and unlocks around each call."],
+      "0x56ed80": ["lock_quick_exit_callbacks", "The quick-exit loop uses this branch to the libc mutex lock adapter."],
+      "0x56ed90": ["unlock_quick_exit_callbacks", "The quick-exit loop uses this branch to unlock before invoking each callback."],
+      "0x5b15a0": ["lock_libc_mutex", "Tail-branches to the SDK mutex lock import."],
+      "0x5b15b0": ["unlock_libc_mutex", "Tail-branches to the SDK mutex unlock import."],
+      "0x5b1600": ["exit_libc_process", "The libc _Exit function calls this non-returning wrapper for nnosExitProcess."]
     }
   }
 }
