@@ -27,14 +27,14 @@ At `0x34506c`, `initialize_game_subsystems` installs the table at `0x3269630` on
 
 | Slot offset | Relocated address | Observed role |
 | --- | --- | --- |
-| `+0x38` | `0x165b5d8` | Returns 0, which the factory uses as this state's ID. |
+| `+0x38` | `0x165b5d8` | Returns 0, which the factory passes as the object's registry tag. |
 | `+0x40` | `0x169d24c` | Writes the name view `Root` and its length to the result pointer in `x8`. |
 | `+0x48` | `0x169d260` | Initializes the Root state. It calls `load_resource_by_path` for actor profiles, shared textures, boot UI and fonts. |
 | `+0x50` | `0x169f410` | Finalizes the Root state and releases its service objects and resources. |
 
-The initialization call at `0x169d3b4` passes `actor/ActorProfile.apd` to the loader in a path view. The same routine sets up `ui/Boot.arc` and calls the loader for `ui/Heading.bffnt` at `0x169dc64`. The loader takes a result object in `x0`, the resource manager in `x1` and the path view in `x2`. Its asynchronous path allocates a promise-backed job and signals the resource-worker condition variable at `0x2736be8`. [Root state initialization](https://asr-tanyi.github.io/EOWAnalysis/#fn/main/169d260/asm)
+The initialization call at `0x169d3b4` passes `actor/ActorProfile.apd` to the loader in a path view. The same routine sets up `ui/Boot.arc` and calls the loader for `ui/Heading.bffnt` at `0x169dc64`. The loader takes a result object in `x0`, the resource manager in `x1` and the path view in `x2`. Its asynchronous path allocates a promise-backed job and signals the resource-worker condition variable at `0x2736be8`. [Root lifecycle and boot call graph](game/root-state.md)
 
-Game initialization also registers the callable at `0x30849f0` with the scheduler at `0x343510`. Its relocated invocation slot `+0x30` reaches `update_frame_timing_and_wait`, which samples the steady clock and passes a nested queue to `queue_work_and_wait`. The callable built at `0x3435c0` uses table `0x3084a38`. Its corresponding slot reaches `submit_and_present_frame`, which submits an NVN command handle and calls the same window-presentation routine used by `nnMain`.
+Game initialization also registers the callable at `0x30849f0` with the scheduler at `0x343510`. Its relocated invocation slot `+0x30` reaches `update_frame_timing_and_wait`, which samples the steady clock and passes a nested queue to `queue_work_and_wait`. The callable built at `0x3435c0` uses table `0x3084a38`. Its corresponding slot reaches `submit_and_present_frame`, which submits an NVN command handle and calls the same window-presentation routine used by `nnMain`. [Frame scheduler and worker completion](game/frame-scheduler.md)
 
 ## Direct game-module callees
 
