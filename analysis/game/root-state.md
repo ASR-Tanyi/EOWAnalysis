@@ -11,7 +11,7 @@ The table address point is `0x3269630`. Its 11 entries are RELR-backed pointers.
 | `+0x00` | `0x169c42c` · `destroy_root_game_state` | Branches to `release_root_game_state_members` at `0x16b7c10`. |
 | `+0x08` | `0x169c430` · `delete_root_game_state` | Calls the member destructor and passes the receiver to `operator delete`. |
 | `+0x10` | `0x165ad18` · `adjust_pointer_30_165ad18` | Returns the receiver's `+0x30` subobject. |
-| `+0x18` | `0x165ad20` · `get_field_68_165ad20` | Returns the byte at `+0x68`, the field `nnMain` checks at `0x361158`. |
+| `+0x18` | `0x165ad20` · `get_game_state_status_byte` | Returns the byte at `+0x68`, the field `nnMain` checks at `0x361158`. |
 | `+0x20` | `0x169c460` · `update_root_cubemap_lighting` | Advances lighting blends using the frame delta and writes the selected cubemaps' coefficients. |
 | `+0x28` | `0x169d11c` · `matches_root_game_state_type` | Compares the supplied token against `0x34a9128` and `0x34cac78`. |
 | `+0x30` | `0x169d1f4` · `get_root_game_state_type` | Lazily initializes and returns the token at `0x34a9128`. |
@@ -20,7 +20,7 @@ The table address point is `0x3269630`. Its 11 entries are RELR-backed pointers.
 | `+0x48` | `0x169d260` · `initialize_root_game_state` | Loads boot resources and schedules the dependent initialization jobs. |
 | `+0x50` | `0x169f410` · `finalize_root_game_state` | Shuts down services and releases resources, including the maps shared with initialization. |
 
-The factory call at `0x3451fc` loads slot `+0x48` from the new state. The dispatch site for the lighting update at slot `+0x20` remains open. [Root initializer](https://asr-tanyi.github.io/EOWAnalysis/#fn/main/169d260/asm) · [Cubemap lighting update](https://asr-tanyi.github.io/EOWAnalysis/#fn/main/169c460/asm)
+The factory call at `0x3451fc` loads slot `+0x48` from the new state. Frame task 1 walks the factory's registry and invokes slot `+0x20` at `0x274adcc` when the state passes its status check. For Root, the relocated slot at `0x3269650` supplies the lighting update. [Registry dispatch](frame-scheduler.md#registered-game-state-updates) · [Cubemap lighting update](https://asr-tanyi.github.io/EOWAnalysis/#fn/main/169c460/asm)
 
 ## Boot initialization
 
@@ -54,6 +54,8 @@ The boot chain's continuation uses table `0x342b078`, whose slot `+0x30` points 
 | `0x169ef50` | `0x32697b0` | `0x16a35a0` · `prepare_boot_dungeon_data`. Calls the `MajorDungeonDefinition.gsheet` loader at `0x16a35cc` and initializes game data services. |
 | `0x169ef70` | `0x3269768` | `0x16a33cc` · `finish_startup_logo_and_restore_cpu_mode`. Calls `nn::oe::FinishStartupLogo` at `0x16a346c` and conditionally resets CPU boost. |
 | `0x169ef90` | `0x3269720` | `0x16a08f0` · `continue_root_boot_jobs`. Checks the Root boot state and can schedule a follow-on chain. |
+
+The last job selects the next state or schedules a dependency before creating it. [Title and Main state selection](post-logo-states.md#root-state-selection)
 
 ## Resource worker path
 

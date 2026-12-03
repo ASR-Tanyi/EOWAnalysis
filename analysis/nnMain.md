@@ -9,15 +9,17 @@ On the first notification setup path, `nnMain` enables operation-mode, performan
 ```mermaid
 flowchart TD
     Setup["Set up notifications and graphics"] --> Init["Initialize game subsystems"]
-    Init --> Work["Dispatch queued work and wait"]
-    Work -->|Continue flag set| Work
-    Work -->|Continue flag clear| Cleanup["Release game subsystems"]
+    Init --> Status{"Root status byte"}
+    Status -->|Zero| Work["Dispatch frame work"]
+    Work --> Status
+    Status -->|Nonzero| Last["Dispatch final frame work"]
+    Last --> Cleanup["Release game subsystems"]
     Cleanup --> Time["Finalize time service"]
     Time -->|Success| Init
     Time -->|Error| Abort["Report SDK abort"]
 ```
 
-`initialize_game_subsystems` initializes time and performance settings, mounts the ROM, configures account and input services, and sets up graphics, audio and game resources. Back in `nnMain`, the path through `0x3610dc` presents a pending texture and finishes the graphics queue. Both calls to `queue_work_and_wait` pass the scheduler at `0x34bd5f0`. The loop checks byte `+0x68` of the state object from `0x34bd718` and publishes a clamped or zero frame delta before the next iteration or teardown.
+`initialize_game_subsystems` initializes time and performance settings, mounts the ROM, configures account and input services, and sets up graphics, audio and game resources. Back in `nnMain`, the path through `0x3610dc` presents a pending texture and finishes the graphics queue. While byte `+0x68` of Root is zero, `nnMain` calls `queue_work_and_wait` at `0x361164` and publishes a clamped or zero frame delta. A nonzero byte follows the branch at `0x36115c` to the call at `0x361104` before teardown. Both calls pass the scheduler at `0x34bd5f0`.
 
 The teardown path starts at `0x361230`, releases the resource and graphics services, then unmounts the ROM at `0x3629b8`. ROM teardown leads to `nn::time::Finalize` at `0x361008`. A successful result reaches game initialization again through `0x361014`. A nonzero result reaches `nn::diag::detail::AbortImpl` at `0x362c74`.
 
@@ -35,6 +37,8 @@ At `0x34506c`, `initialize_game_subsystems` installs the table at `0x3269630` on
 The initialization call at `0x169d3b4` passes `actor/ActorProfile.apd` to the loader in a path view. The same routine sets up `ui/Boot.arc` and calls the loader for `ui/Heading.bffnt` at `0x169dc64`. The loader takes a result object in `x0`, the resource manager in `x1` and the path view in `x2`. Its asynchronous path allocates a promise-backed job and signals the resource-worker condition variable at `0x2736be8`. [Root lifecycle and boot call graph](game/root-state.md)
 
 Game initialization also registers the callable at `0x30849f0` with the scheduler at `0x343510`. Its relocated invocation slot `+0x30` reaches `update_frame_timing_and_wait`, which samples the steady clock and passes a nested queue to `queue_work_and_wait`. The callable built at `0x3435c0` uses table `0x3084a38`. Its corresponding slot reaches `submit_and_present_frame`, which submits an NVN command handle and calls the same window-presentation routine used by `nnMain`. [Frame scheduler and worker completion](game/frame-scheduler.md)
+
+Frame task 1 reaches `dispatch_registered_game_state_updates`. Its call through slot `+0x20` at `0x274adcc` can reach Root lighting, the Title substate controller or the Main update, depending on the registered object. The Root boot continuation selects Title or Main and inserts the child into this registry. [State dispatch](game/frame-scheduler.md#registered-game-state-updates) · [Title and Main lifecycle and jobs](game/post-logo-states.md)
 
 ## Direct game-module callees
 
