@@ -362,9 +362,9 @@ L_70003610ac:
   70003610d0  528a0b09  mov       w9, #0x5058
   70003610d4  8b090101  add       x1, x8, x9
   70003610d8  aa1603e0  mov       x0, x22
-  70003610dc  97ff2e56  bl        #0x700032ca34  // call main+0x32ca34 indirect_call_32ca34
+  70003610dc  97ff2e56  bl        #0x700032ca34  // call main+0x32ca34 present_nvn_window_texture
   70003610e0  aa1603e0  mov       x0, x22
-  70003610e4  97ff2e4f  bl        #0x700032ca20  // call main+0x32ca20 dispatch_global_callback_with_field_8
+  70003610e4  97ff2e4f  bl        #0x700032ca20  // call main+0x32ca20 finish_nvn_queue
 L_70003610e8:
   70003610e8  b900067f  str       wzr, [x19, #4]
   70003610ec  90018af3  adrp      x19, #0x70034bd000
@@ -537,7 +537,7 @@ L_7000361310:
 L_7000361350:
   7000361350  f9400728  ldr       x8, [x25, #8]
   7000361354  91004100  add       x0, x8, #0x10
-  7000361358  94236a92  bl        #0x7000c3bda0  // call main+0xc3bda0 indirect_call_c3bda0
+  7000361358  94236a92  bl        #0x7000c3bda0  // call main+0xc3bda0 unregister_async_request
   700036135c  f9400728  ldr       x8, [x25, #8]
   7000361360  12800009  mov       w9, #-1
   7000361364  b9001109  str       w9, [x8, #0x10]
@@ -904,7 +904,7 @@ L_7000361830:
 L_7000361870:
   7000361870  f94006c8  ldr       x8, [x22, #8]
   7000361874  91006100  add       x0, x8, #0x18
-  7000361878  9423694a  bl        #0x7000c3bda0  // call main+0xc3bda0 indirect_call_c3bda0
+  7000361878  9423694a  bl        #0x7000c3bda0  // call main+0xc3bda0 unregister_async_request
   700036187c  f94006c8  ldr       x8, [x22, #8]
   7000361880  12800009  mov       w9, #-1
   7000361884  b9001909  str       w9, [x8, #0x18]
@@ -1085,11 +1085,11 @@ L_7000361af0:
   7000361af8  f902b91f  str       xzr, [x8, #0x570]
   7000361afc  b40000b6  cbz       x22, #0x7000361b10  // conditional L_7000361b10
   7000361b00  aa1603e0  mov       x0, x22
-  7000361b04  9453fa27  bl        #0x70018603a0  // call main+0x18603a0 indirect_call_18603a0
+  7000361b04  9453fa27  bl        #0x70018603a0  // call main+0x18603a0 finalize_locale_resources
   7000361b08  aa1603e0  mov       x0, x22
   7000361b0c  949348c5  bl        #0x7002833e20  // call main+0x2833e20 plt:operator delete
 L_7000361b10:
-  7000361b10  97ff8f68  bl        #0x70003458b0  // call main+0x3458b0 multi_call_3458b0
+  7000361b10  97ff8f68  bl        #0x70003458b0  // call main+0x3458b0 get_or_create_worker_manager
   7000361b14  90018a48  adrp      x8, #0x70034a9000
   7000361b18  91022108  add       x8, x8, #0x88
   7000361b1c  08dffd08  ldarb     w8, [x8]
@@ -1111,11 +1111,11 @@ L_7000361b44:
   7000361b54  f0012f21  adrp      x1, #0x7002948000
   7000361b58  910b7021  add       x1, x1, #0x2dc
   7000361b5c  aa1603e0  mov       x0, x22
-  7000361b60  948f7450  bl        #0x700273eca0  // call main+0x273eca0 indirect_call_273eca0
+  7000361b60  948f7450  bl        #0x700273eca0  // call main+0x273eca0 unregister_resource_provider
   7000361b64  aa1603e0  mov       x0, x22
   7000361b68  f0012f21  adrp      x1, #0x7002948000
   7000361b6c  910b3021  add       x1, x1, #0x2cc
-  7000361b70  948f744c  bl        #0x700273eca0  // call main+0x273eca0 indirect_call_273eca0
+  7000361b70  948f744c  bl        #0x700273eca0  // call main+0x273eca0 unregister_resource_provider
   7000361b74  90018b88  adrp      x8, #0x70034d1000
   7000361b78  f903cd1f  str       xzr, [x8, #0x798]
 L_7000361b7c:
@@ -1151,7 +1151,7 @@ L_7000361bd0:
 L_7000361be8:
   7000361be8  f0018ac0  adrp      x0, #0x70034bc000
   7000361bec  91344000  add       x0, x0, #0xd10
-  7000361bf0  940ac2ac  bl        #0x70006126a0  // call main+0x6126a0 indirect_call_6126a0
+  7000361bf0  940ac2ac  bl        #0x70006126a0  // call main+0x6126a0 finalize_audio_manager
   7000361bf4  f0018b28  adrp      x8, #0x70034c8000
   7000361bf8  913d8108  add       x8, x8, #0xf60
   7000361bfc  08dffd08  ldarb     w8, [x8]
@@ -1199,7 +1199,7 @@ L_7000361c88:
   7000361c9c  f906ed28  str       x8, [x9, #0xdd8]
 L_7000361ca0:
   7000361ca0  f94006c0  ldr       x0, [x22, #8]
-  7000361ca4  94903fdf  bl        #0x7002771c20  // call main+0x2771c20 indirect_call_2771c20
+  7000361ca4  94903fdf  bl        #0x7002771c20  // call main+0x2771c20 remove_registered_callback_by_id
   7000361ca8  12800008  mov       w8, #-1
   7000361cac  b900ea68  str       w8, [x19, #0xe8]
   7000361cb0  14000002  b         #0x7000361cb8  // jump L_7000361cb8
@@ -1258,7 +1258,7 @@ L_7000361d60:
   7000361d70  b0012681  adrp      x1, #0x7002832000
   7000361d74  9122d021  add       x1, x1, #0x8b4
   7000361d78  aa1503e2  mov       x2, x21
-  7000361d7c  97f4b0b7  bl        #0x700008e058  // call main+0x8e058 indirect_branch_8e058
+  7000361d7c  97f4b0b7  bl        #0x700008e058  // call main+0x8e058 dispatch_font_subobject_cleanup
   7000361d80  08dfff28  ldarb     w8, [x25]
   7000361d84  36006ee8  tbz       w8, #0, #0x7000362b60  // conditional L_7000362b60
 L_7000361d88:
@@ -1298,7 +1298,7 @@ L_7000361df8:
   7000361dfc  54000a40  b.eq      #0x7000361f44  // conditional L_7000361f44
   7000361e00  b9401321  ldr       w1, [x25, #0x10]
   7000361e04  910043e0  add       x0, sp, #0x10
-  7000361e08  94489cfa  bl        #0x70015891f0  // call main+0x15891f0 indirect_call_15891f0
+  7000361e08  94489cfa  bl        #0x70015891f0  // call main+0x15891f0 find_locked_font_resource_by_id
   7000361e0c  a942dbe0  ldp       x0, x22, [sp, #0x28]
   7000361e10  b4000640  cbz       x0, #0x7000361ed8  // conditional L_7000361ed8
   7000361e14  b4000576  cbz       x22, #0x7000361ec0  // conditional L_7000361ec0
@@ -1309,7 +1309,7 @@ L_7000361e20:
   7000361e24  91000508  add       x8, x8, #1
   7000361e28  c8097e68  stxr      w9, x8, [x19]
   7000361e2c  35ffffa9  cbnz      w9, #0x7000361e20  // conditional L_7000361e20
-  7000361e30  948c7484  bl        #0x700267f040  // call main+0x267f040 indirect_call_267f040
+  7000361e30  948c7484  bl        #0x700267f040  // call main+0x267f040 release_font_slot_by_id
 L_7000361e34:
   7000361e34  c85ffe68  ldaxr     x8, [x19]
   7000361e38  d1000509  sub       x9, x8, #1
@@ -1333,7 +1333,7 @@ L_7000361e70:
   7000361e78  c8097e68  stxr      w9, x8, [x19]
   7000361e7c  35ffffa9  cbnz      w9, #0x7000361e70  // conditional L_7000361e70
   7000361e80  910003e0  mov       x0, sp
-  7000361e84  948c751b  bl        #0x700267f2f0  // call main+0x267f2f0 indirect_call_267f2f0
+  7000361e84  948c751b  bl        #0x700267f2f0  // call main+0x267f2f0 unregister_font_resource
   7000361e88  d503201f  nop
   7000361e8c  d503201f  nop
 L_7000361e90:
@@ -1350,12 +1350,12 @@ L_7000361e90:
   7000361eb8  949347e6  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
   7000361ebc  14000006  b         #0x7000361ed4  // jump L_7000361ed4
 L_7000361ec0:
-  7000361ec0  948c7460  bl        #0x700267f040  // call main+0x267f040 indirect_call_267f040
+  7000361ec0  948c7460  bl        #0x700267f040  // call main+0x267f040 release_font_slot_by_id
   7000361ec4  f94017e8  ldr       x8, [sp, #0x28]
   7000361ec8  a9005be8  stp       x8, x22, [sp]
 L_7000361ecc:
   7000361ecc  910003e0  mov       x0, sp
-  7000361ed0  948c7508  bl        #0x700267f2f0  // call main+0x267f2f0 indirect_call_267f2f0
+  7000361ed0  948c7508  bl        #0x700267f2f0  // call main+0x267f2f0 unregister_font_resource
 L_7000361ed4:
   7000361ed4  f9401bf6  ldr       x22, [sp, #0x30]
 L_7000361ed8:
@@ -1621,7 +1621,7 @@ L_700036225c:
 L_700036226c:
   700036226c  90018b80  adrp      x0, #0x70034d2000
   7000362270  9112c000  add       x0, x0, #0x4b0
-  7000362274  94933bcb  bl        #0x70028311a0  // call main+0x28311a0 uses_nn_mem_28311a0
+  7000362274  94933bcb  bl        #0x70028311a0  // call main+0x28311a0 finalize_font_resource_context
   7000362278  f0018ac8  adrp      x8, #0x70034bd000
   700036227c  aa1a03f7  mov       x23, x26
   7000362280  f9449100  ldr       x0, [x8, #0x920]
@@ -1658,7 +1658,7 @@ L_7000362298:
 L_70003622f8:
   70003622f8  aa1603e0  mov       x0, x22
   70003622fc  f902011f  str       xzr, [x8, #0x400]
-  7000362300  948cfdec  bl        #0x70026a1ab0  // call main+0x26a1ab0 indirect_call_26a1ab0
+  7000362300  948cfdec  bl        #0x70026a1ab0  // call main+0x26a1ab0 destroy_font_resource_cache
   7000362304  aa1603e0  mov       x0, x22
   7000362308  949346c6  bl        #0x7002833e20  // call main+0x2833e20 plt:operator delete
   700036230c  f0018aa8  adrp      x8, #0x70034b9000
@@ -1741,7 +1741,7 @@ L_7000362410:
   7000362420  b4000116  cbz       x22, #0x7000362440  // conditional L_7000362440
   7000362424  aa1603e0  mov       x0, x22
   7000362428  f9015e7f  str       xzr, [x19, #0x2b8]
-  700036242c  9492dc85  bl        #0x7002819640  // call main+0x2819640 indirect_call_2819640
+  700036242c  9492dc85  bl        #0x7002819640  // call main+0x2819640 finalize_resource_context
   7000362430  90018b80  adrp      x0, #0x70034d2000
   7000362434  910b2000  add       x0, x0, #0x2c8
   7000362438  aa1603e1  mov       x1, x22
@@ -1917,7 +1917,7 @@ L_70003626a8:
   70003626ac  911cc273  add       x19, x19, #0x730
   70003626b0  f94006c0  ldr       x0, [x22, #8]
   70003626b4  b9406a61  ldr       w1, [x19, #0x68]
-  70003626b8  94903d5a  bl        #0x7002771c20  // call main+0x2771c20 indirect_call_2771c20
+  70003626b8  94903d5a  bl        #0x7002771c20  // call main+0x2771c20 remove_registered_callback_by_id
   70003626bc  f9400676  ldr       x22, [x19, #8]
   70003626c0  b9006a7f  str       wzr, [x19, #0x68]
   70003626c4  a9007e7f  stp       xzr, xzr, [x19]
@@ -2039,7 +2039,7 @@ L_7000362840:
   7000362868  9493457a  bl        #0x7002833e50  // call main+0x2833e50 plt:std::__1::__shared_weak_count::__release_weak
 L_700036286c:
   700036286c  f946eb80  ldr       x0, [x28, #0xdd0]
-  7000362870  948fcff0  bl        #0x7002756830  // call main+0x2756830 uses_nn_vi_2756830
+  7000362870  948fcff0  bl        #0x7002756830  // call main+0x2756830 finalize_graphics_and_display
   7000362874  f946eb80  ldr       x0, [x28, #0xdd0]
   7000362878  f906eb9f  str       xzr, [x28, #0xdd0]
   700036287c  b4000080  cbz       x0, #0x700036288c  // conditional L_700036288c
@@ -2085,7 +2085,7 @@ L_7000362908:
   7000362908  f941da76  ldr       x22, [x19, #0x3b0]
   700036290c  b40000d6  cbz       x22, #0x7000362924  // conditional L_7000362924
   7000362910  aa1603e0  mov       x0, x22
-  7000362914  948f4deb  bl        #0x70027360c0  // call main+0x27360c0 uses_nn_os_WaitThread_27360c0
+  7000362914  948f4deb  bl        #0x70027360c0  // call main+0x27360c0 stop_resource_workers_and_release_registry
   7000362918  aa1603e0  mov       x0, x22
   700036291c  94934541  bl        #0x7002833e20  // call main+0x2833e20 plt:operator delete
   7000362920  f901da7f  str       xzr, [x19, #0x3b0]
@@ -2145,13 +2145,13 @@ L_70003629d0:
   70003629e0  f0018ad3  adrp      x19, #0x70034bd000
   70003629e4  9112c273  add       x19, x19, #0x4b0
   70003629e8  aa1303e0  mov       x0, x19
-  70003629ec  97ff5e01  bl        #0x700033a1f0  // call main+0x33a1f0 multi_call_33a1f0
+  70003629ec  97ff5e01  bl        #0x700033a1f0  // call main+0x33a1f0 construct_runtime_service_context
   70003629f0  d503201f  nop
   70003629f4  10e76be0  adr       x0, #0x7000331770
   70003629f8  aa1303e1  mov       x1, x19
   70003629fc  d0016882  adrp      x2, #0x7003074000
   7000362a00  9139c042  add       x2, x2, #0xe70
-  7000362a04  97f275f3  bl        #0x70000001d0  // call main+0x1d0 branching_leaf_1d0
+  7000362a04  97f275f3  bl        #0x70000001d0  // call main+0x1d0 register_module_atexit
   7000362a08  f0018ac0  adrp      x0, #0x70034bd000
   7000362a0c  9123a000  add       x0, x0, #0x8e8
   7000362a10  9493450c  bl        #0x7002833e40  // call main+0x2833e40 plt:__cxa_guard_release
@@ -2167,7 +2167,7 @@ L_7000362a18:
   7000362a34  91074021  add       x1, x1, #0x1d0
   7000362a38  d0016882  adrp      x2, #0x7003074000
   7000362a3c  9139c042  add       x2, x2, #0xe70
-  7000362a40  97f275e4  bl        #0x70000001d0  // call main+0x1d0 branching_leaf_1d0
+  7000362a40  97f275e4  bl        #0x70000001d0  // call main+0x1d0 register_module_atexit
   7000362a44  f0018a80  adrp      x0, #0x70034b5000
   7000362a48  91076000  add       x0, x0, #0x1d8
   7000362a4c  949344fd  bl        #0x7002833e40  // call main+0x2833e40 plt:__cxa_guard_release
@@ -2183,7 +2183,7 @@ L_7000362a54:
   7000362a70  91020021  add       x1, x1, #0x80
   7000362a74  d0016882  adrp      x2, #0x7003074000
   7000362a78  9139c042  add       x2, x2, #0xe70
-  7000362a7c  97f275d5  bl        #0x70000001d0  // call main+0x1d0 branching_leaf_1d0
+  7000362a7c  97f275d5  bl        #0x70000001d0  // call main+0x1d0 register_module_atexit
   7000362a80  f0018a20  adrp      x0, #0x70034a9000
   7000362a84  91022000  add       x0, x0, #0x88
   7000362a88  949344ee  bl        #0x7002833e40  // call main+0x2833e40 plt:__cxa_guard_release
@@ -2196,13 +2196,13 @@ L_7000362a90:
   7000362aa0  d0018ad3  adrp      x19, #0x70034bc000
   7000362aa4  91344273  add       x19, x19, #0xd10
   7000362aa8  aa1303e0  mov       x0, x19
-  7000362aac  940abcba  bl        #0x7000611d94  // call main+0x611d94 indirect_call_611d94
+  7000362aac  940abcba  bl        #0x7000611d94  // call main+0x611d94 construct_audio_manager
   7000362ab0  90001580  adrp      x0, #0x7000612000
   7000362ab4  91028000  add       x0, x0, #0xa0
   7000362ab8  aa1303e1  mov       x1, x19
   7000362abc  d0016882  adrp      x2, #0x7003074000
   7000362ac0  9139c042  add       x2, x2, #0xe70
-  7000362ac4  97f275c3  bl        #0x70000001d0  // call main+0x1d0 branching_leaf_1d0
+  7000362ac4  97f275c3  bl        #0x70000001d0  // call main+0x1d0 register_module_atexit
   7000362ac8  f0018ac0  adrp      x0, #0x70034bd000
   7000362acc  9110c000  add       x0, x0, #0x430
   7000362ad0  949344dc  bl        #0x7002833e40  // call main+0x2833e40 plt:__cxa_guard_release
@@ -2215,13 +2215,13 @@ L_7000362ad8:
   7000362ae8  f0018ad3  adrp      x19, #0x70034bd000
   7000362aec  91248273  add       x19, x19, #0x920
   7000362af0  aa1303e0  mov       x0, x19
-  7000362af4  948c5fdb  bl        #0x700267aa60  // call main+0x267aa60 indirect_call_267aa60
+  7000362af4  948c5fdb  bl        #0x700267aa60  // call main+0x267aa60 construct_font_resource_registry
   7000362af8  90011720  adrp      x0, #0x7002646000
   7000362afc  913f4000  add       x0, x0, #0xfd0
   7000362b00  aa1303e1  mov       x1, x19
   7000362b04  d0016882  adrp      x2, #0x7003074000
   7000362b08  9139c042  add       x2, x2, #0xe70
-  7000362b0c  97f275b1  bl        #0x70000001d0  // call main+0x1d0 branching_leaf_1d0
+  7000362b0c  97f275b1  bl        #0x70000001d0  // call main+0x1d0 register_module_atexit
   7000362b10  d0018b20  adrp      x0, #0x70034c8000
   7000362b14  913d8000  add       x0, x0, #0xf60
   7000362b18  949344ca  bl        #0x7002833e40  // call main+0x2833e40 plt:__cxa_guard_release
@@ -2233,13 +2233,13 @@ L_7000362b20:
   7000362b2c  90018b93  adrp      x19, #0x70034d2000
   7000362b30  9112c273  add       x19, x19, #0x4b0
   7000362b34  aa1303e0  mov       x0, x19
-  7000362b38  94933a89  bl        #0x700283155c  // call main+0x283155c uses_nn_mem_StandardAllocator_StandardAllocator_283155c
+  7000362b38  94933a89  bl        #0x700283155c  // call main+0x283155c construct_font_resource_context
   7000362b3c  d0012660  adrp      x0, #0x7002830000
   7000362b40  913f4000  add       x0, x0, #0xfd0
   7000362b44  aa1303e1  mov       x1, x19
   7000362b48  d0016882  adrp      x2, #0x7003074000
   7000362b4c  9139c042  add       x2, x2, #0xe70
-  7000362b50  97f275a0  bl        #0x70000001d0  // call main+0x1d0 branching_leaf_1d0
+  7000362b50  97f275a0  bl        #0x70000001d0  // call main+0x1d0 register_module_atexit
   7000362b54  aa1903e0  mov       x0, x25
   7000362b58  949344ba  bl        #0x7002833e40  // call main+0x2833e40 plt:__cxa_guard_release
   7000362b5c  17fffc81  b         #0x7000361d60  // jump L_7000361d60
@@ -2250,13 +2250,13 @@ L_7000362b60:
   7000362b6c  90018b93  adrp      x19, #0x70034d2000
   7000362b70  9112c273  add       x19, x19, #0x4b0
   7000362b74  aa1303e0  mov       x0, x19
-  7000362b78  94933a79  bl        #0x700283155c  // call main+0x283155c uses_nn_mem_StandardAllocator_StandardAllocator_283155c
+  7000362b78  94933a79  bl        #0x700283155c  // call main+0x283155c construct_font_resource_context
   7000362b7c  d0012660  adrp      x0, #0x7002830000
   7000362b80  913f4000  add       x0, x0, #0xfd0
   7000362b84  aa1303e1  mov       x1, x19
   7000362b88  d0016882  adrp      x2, #0x7003074000
   7000362b8c  9139c042  add       x2, x2, #0xe70
-  7000362b90  97f27590  bl        #0x70000001d0  // call main+0x1d0 branching_leaf_1d0
+  7000362b90  97f27590  bl        #0x70000001d0  // call main+0x1d0 register_module_atexit
   7000362b94  aa1903e0  mov       x0, x25
   7000362b98  949344aa  bl        #0x7002833e40  // call main+0x2833e40 plt:__cxa_guard_release
   7000362b9c  17fffc7b  b         #0x7000361d88  // jump L_7000361d88
@@ -2267,13 +2267,13 @@ L_7000362ba0:
   7000362bac  90018b96  adrp      x22, #0x70034d2000
   7000362bb0  9112c2d6  add       x22, x22, #0x4b0
   7000362bb4  aa1603e0  mov       x0, x22
-  7000362bb8  94933a69  bl        #0x700283155c  // call main+0x283155c uses_nn_mem_StandardAllocator_StandardAllocator_283155c
+  7000362bb8  94933a69  bl        #0x700283155c  // call main+0x283155c construct_font_resource_context
   7000362bbc  d0012660  adrp      x0, #0x7002830000
   7000362bc0  913f4000  add       x0, x0, #0xfd0
   7000362bc4  aa1603e1  mov       x1, x22
   7000362bc8  d0016882  adrp      x2, #0x7003074000
   7000362bcc  9139c042  add       x2, x2, #0xe70
-  7000362bd0  97f27580  bl        #0x70000001d0  // call main+0x1d0 branching_leaf_1d0
+  7000362bd0  97f27580  bl        #0x70000001d0  // call main+0x1d0 register_module_atexit
   7000362bd4  aa1303e0  mov       x0, x19
   7000362bd8  9493449a  bl        #0x7002833e40  // call main+0x2833e40 plt:__cxa_guard_release
   7000362bdc  17fffda4  b         #0x700036226c  // jump L_700036226c
@@ -2285,13 +2285,13 @@ L_7000362be0:
   7000362bf0  f0018ad3  adrp      x19, #0x70034bd000
   7000362bf4  9112c273  add       x19, x19, #0x4b0
   7000362bf8  aa1303e0  mov       x0, x19
-  7000362bfc  97ff5d7d  bl        #0x700033a1f0  // call main+0x33a1f0 multi_call_33a1f0
+  7000362bfc  97ff5d7d  bl        #0x700033a1f0  // call main+0x33a1f0 construct_runtime_service_context
   7000362c00  d503201f  nop
   7000362c04  10e75b60  adr       x0, #0x7000331770
   7000362c08  aa1303e1  mov       x1, x19
   7000362c0c  d0016882  adrp      x2, #0x7003074000
   7000362c10  9139c042  add       x2, x2, #0xe70
-  7000362c14  97f2756f  bl        #0x70000001d0  // call main+0x1d0 branching_leaf_1d0
+  7000362c14  97f2756f  bl        #0x70000001d0  // call main+0x1d0 register_module_atexit
   7000362c18  f0018ac0  adrp      x0, #0x70034bd000
   7000362c1c  9123a000  add       x0, x0, #0x8e8
   7000362c20  94934488  bl        #0x7002833e40  // call main+0x2833e40 plt:__cxa_guard_release
@@ -2304,13 +2304,13 @@ L_7000362c28:
   7000362c38  f0018ad3  adrp      x19, #0x70034bd000
   7000362c3c  9112c273  add       x19, x19, #0x4b0
   7000362c40  aa1303e0  mov       x0, x19
-  7000362c44  97ff5d6b  bl        #0x700033a1f0  // call main+0x33a1f0 multi_call_33a1f0
+  7000362c44  97ff5d6b  bl        #0x700033a1f0  // call main+0x33a1f0 construct_runtime_service_context
   7000362c48  d503201f  nop
   7000362c4c  10e75920  adr       x0, #0x7000331770
   7000362c50  aa1303e1  mov       x1, x19
   7000362c54  d0016882  adrp      x2, #0x7003074000
   7000362c58  9139c042  add       x2, x2, #0xe70
-  7000362c5c  97f2755d  bl        #0x70000001d0  // call main+0x1d0 branching_leaf_1d0
+  7000362c5c  97f2755d  bl        #0x70000001d0  // call main+0x1d0 register_module_atexit
   7000362c60  f0018ac0  adrp      x0, #0x70034bd000
   7000362c64  9123a000  add       x0, x0, #0x8e8
   7000362c68  94934476  bl        #0x7002833e40  // call main+0x2833e40 plt:__cxa_guard_release

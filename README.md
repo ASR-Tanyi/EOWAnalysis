@@ -6,6 +6,7 @@ Open the [ExeFS Explorer](https://asr-tanyi.github.io/EOWAnalysis/) to browse th
 
 | Start here | What it contains |
 | --- | --- |
+| [Main entry call graph](analysis/nnMain.md) | Reviewed direct callees, the Root game-state path and evidence for callback destinations |
 | [nnMain.asm](analysis/nnMain.asm) | Original instruction words, AArch64 disassembly, local branch labels, calls and unresolved exits |
 | [nnMain.c](analysis/nnMain.c) | The same function lifted to C, with guest registers, memory operations and control flow explicit |
 | [nnMain.graph.tsv.gz](analysis/nnMain.graph.tsv.gz) | The full static traversal from `nnMain`, with one row per transfer site and named target |
@@ -23,7 +24,7 @@ Offsets are relative to the named module's in-memory image. The first function i
 | Loader entry `rtld+0x0`, `bl` at `rtld+0x88` | `rtld+0x2530`, GOT slot `rtld+0x42e8` | `sdk+0x110dd0` · `nn::init::Start` |
 | `nn::init::Start`, `bl` at `sdk+0x110e20` | `sdk+0x647140`, GOT slot `sdk+0xb6bd40` | `main+0x360b70` · `nnMain`, size `0x2108` bytes |
 
-`nnMain` has 160 direct call sites reaching 61 distinct immediate targets, plus 80 calls through registers. For example, the call at `main+0x360bac` goes through the `_Znwm` (`operator new`) stub. At `main+0x360dd4`, the code loads a table pointer from `[x0]`, loads slot `+8` from that table and executes `blr x8`. The graph records the register and leaves the destination open until the receiver can be identified.
+`nnMain` has 160 direct call sites reaching 32 game-module functions and 29 import stubs, plus 80 calls through registers. All 32 local callees have reviewed names. The entry analysis follows game initialization to the Root-state resource loader and traces how the NVN loader binds the queue and window procedures. [Main entry call graph](analysis/nnMain.md)
 
 Following known targets reaches **3,975 entries**, including the root and import stubs. The compressed TSV contains 20,658 transfer rows. `caller_depth` is the shortest known distance from the root. The traversal follows direct calls, cross-function branches and resolved imports. It records an indirect transfer with an empty `target`. A `fallthrough` row records execution reaching the end of a recovered extent. The traversal stops at that boundary. Code pointers in data are indexed separately so an address stored in a table does not become an invented call edge.
 
@@ -49,9 +50,9 @@ Every indexed entry has a display name, a module-relative address and evidence f
 | Name source | Entries | Evidence |
 | --- | ---: | --- |
 | ELF symbol | 37,761 | Dynamic symbol or verified PLT import. The explorer uses demangled C++ display names when `c++filt` is available during indexing. |
-| Reviewed alias | 96 | Build-specific labels from instruction review, including `rtld_entry`, `create_and_start_thread`, and the SDK virtual-address range routines. |
-| Inferred alias | 174,493 | Instruction patterns, direct SDK calls, relocated init/fini arrays, or vtable slots identified from RTTI or a store of the table pointer. |
-| CFG-only alias | 110,988 | Recovered transfer structure such as a switch, a register branch or a leaf function. The game-level purpose is unknown. |
+| Reviewed alias | 141 | Build-specific labels from instruction review, including `rtld_entry`, `initialize_root_game_state`, and `present_nvn_window_texture`. |
+| Inferred alias | 174,518 | Instruction patterns, direct SDK calls, relocated init/fini arrays, or vtable slots identified from RTTI or a store of the table pointer. |
+| CFG-only alias | 110,918 | Recovered transfer structure such as a switch, a register branch or a leaf function. The game-level purpose is unknown. |
 
 Reviewed aliases are keyed by the NSO build ID and function RVA. For example, `initialize_game_subsystems` at `main+0x33a560` reaches time setup, ROM mount and Npad initialization. The alias `nn_g3d_MaterialAnimObj_virtual_4_80a0` describes slot 4 of an RTTI-backed vtable. The alias `vtable_3085068_slot_2_345d44` identifies a likely slot in a table whose address is written by `main+0x345d78`. [Reviewed aliases](analysis/function-labels.json)
 
@@ -211,7 +212,7 @@ python -m http.server 8000 --directory build/local-html
 | --- | --- |
 | 1. Identify the build and recover the entry | Complete for these five modules. The baseline records the input hashes, verified function extents and both startup imports. |
 | 2. Split code and data and export control flow | Complete for the 323,338 bounded entries. Assembly and C counts are reproducible per module. The SQLite index, raw segments, per-function CFGs and reachable graph can be regenerated independently. |
-| 3. Resolve indirect game calls | Start at `main+0x360dd4`. Trace the receiver and its possible table initializers, cross-check each slot against relocated data, and record the evidence for each target. Repeat for the remaining register calls in `nnMain` and expand the graph from newly confirmed callees. |
+| 3. Resolve indirect game calls | The [main entry analysis](analysis/nnMain.md) covers all direct local callees and traces the notification thread, Root-state initializer and NVN procedure slots. Follow the Root-state scheduler and resource paths and trace the receivers at the remaining register calls. |
 | 4. Validate the C across more functions | Six native-ABI functions reproduce the original AArch64 bytes, including a callee of `nnMain`. The CPU-state lift also has a passing x64 differential fixture. Recover more native signatures along the `nnMain` call path, add fixtures for a switch and floating-point edge cases, and resolve the SDK `stg` path. |
 | 5. Run a Windows startup slice | Build revision-specific dispatch and relocation tables, wire the SDK services reached by startup, then link and run from the loader to `nnMain` on Windows. Compare a startup trace with the ARM64 reference before expanding to assets and rendering. |
 
