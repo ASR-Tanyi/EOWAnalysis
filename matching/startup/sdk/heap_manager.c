@@ -29,6 +29,7 @@ enum HeapResult {
 };
 
 extern uint32_t heap_manager_set_size_impl(void *implementation, uintptr_t *base, size_t size);
+extern void heap_manager_release(void *storage, uintptr_t address, size_t size);
 
 uint32_t heap_manager_set_size_impl(void *implementation, uintptr_t *base, size_t size) {
     (void)implementation;
@@ -65,6 +66,19 @@ static inline struct FreeLink *merge_with_previous(struct FreeLink *head, struct
     return &previous->link;
 }
 
+static inline __attribute__((always_inline)) void add_free_block(struct MemoryHeapManager *manager,
+                                                                uintptr_t address, size_t size) {
+    struct FreeBlock *block = (void *)address;
+    block->size = size;
+    struct FreeLink *head = &manager->free;
+    struct FreeLink *position = head->next;
+    while (position != head && (uintptr_t)position <= (uintptr_t)block)
+        position = position->next;
+    insert_before(position, block);
+    struct FreeLink *merged = merge_with_previous(head, &block->link);
+    merge_with_previous(head, merged->next);
+}
+
 static uint32_t grow_heap(struct MemoryHeapManager *manager, size_t size) {
     uintptr_t base = 0;
     uint32_t result = heap_manager_set_size_impl(&manager->implementation, &base, size);
@@ -73,16 +87,7 @@ static uint32_t grow_heap(struct MemoryHeapManager *manager, size_t size) {
     if (base == 0)
         return HeapResult_OutOfMemory;
 
-    struct FreeBlock *block = (void *)(base + manager->size);
-    block->size = size - manager->size;
-    struct FreeLink *head = &manager->free;
-    struct FreeLink *position = head->next;
-    while (position != head && (uintptr_t)position <= (uintptr_t)block)
-        position = position->next;
-    insert_before(position, block);
-    struct FreeLink *merged = merge_with_previous(head, &block->link);
-    merge_with_previous(head, merged->next);
-
+    add_free_block(manager, base + manager->size, size - manager->size);
     manager->base = base;
     manager->size = size;
     return 0;
@@ -154,4 +159,32 @@ uint32_t heap_manager_allocate(void *storage, uintptr_t *out, size_t size) {
     leave_critical_section(&manager->lock);
     leave_critical_section(thread_lock);
     return result;
+}
+
+void free_memory_block(uintptr_t address, size_t size) {
+    struct MemoryHeapManager *manager = (void *)(sdk_os_manager_slot + 0x3f0);
+    if (address < manager->base || address + size > manager->base + manager->size)
+        abort_without_message();
+    heap_manager_release(manager, address, size);
+}
+
+void heap_manager_release(void *storage, uintptr_t address, size_t size) {
+    struct MemoryHeapManager *manager = storage;
+    void *thread_lock = get_current_thread() + 0x1a8;
+    enter_critical_section(thread_lock);
+    enter_critical_section(&manager->lock);
+
+    struct FreeLink *head = &manager->free;
+    for (struct FreeLink *link = head->next; link != head; link = link->next) {
+        const struct FreeBlock *block = (const struct FreeBlock *)link;
+        if (address + size > (uintptr_t)block && (uintptr_t)block + block->size > address)
+            abort_without_message();
+    }
+    set_memory_permission(address, size, 3);
+    set_memory_attribute(address, size, 0);
+    add_free_block(manager, address, size);
+    manager->allocated -= size;
+
+    leave_critical_section(&manager->lock);
+    leave_critical_section(thread_lock);
 }

@@ -275,6 +275,11 @@ uint32_t sdk_allocate_tls_slot(uint32_t *slot, void (*destructor)(uintptr_t)) {
     return tls_manager_allocate_slot(manager, slot, destructor, true) ? 0 : 0x1203;
 }
 
+uint32_t allocate_application_tls_slot(uint32_t *slot, void (*destructor)(uintptr_t)) {
+    void *manager = sdk_os_manager_slot + 0x2e0;
+    return tls_manager_allocate_slot(manager, slot, destructor, false) ? 0 : 0x1203;
+}
+
 static inline uintptr_t *tls_values(void) {
     return (uintptr_t *)(current_thread() + 0x80);
 }

@@ -205,3 +205,10 @@ _Noreturn void abort_with_result(const uint32_t *result) {
     const char *empty = sdk_empty_diagnostic_string;
     abort_with_result_metadata(empty, empty, empty, 0, result, empty);
 }
+
+extern _Noreturn void unexpected_default_with_location(const char *function, const char *file, int line);
+
+_Noreturn void unexpected_default(void) {
+    const char *empty = sdk_empty_diagnostic_string;
+    unexpected_default_with_location(empty, empty, 0);
+}

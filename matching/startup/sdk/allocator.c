@@ -1,4 +1,7 @@
 #include "os.h"
+#include "tls_heap.h"
+
+#include <errno.h>
 
 struct TlsHeapCache {
     uintptr_t reserved;
@@ -20,13 +23,6 @@ struct CachedHeap {
 struct __attribute__((packed, aligned(4))) AllocatorExtraState {
     uint64_t words[2];
     uint32_t last;
-};
-
-struct TlsHeapCentral {
-    void *memory;
-    unsigned char reserved08[0x30];
-    unsigned char mutex[8];
-    uint8_t initialized;
 };
 
 struct CentralHeap {
@@ -55,7 +51,14 @@ struct StandardAllocator {
     struct CentralHeap central_heap;
 };
 
-_Static_assert(offsetof(struct TlsHeapCentral, initialized) == 0x40, "central TLS heap state");
+struct TlsHeapClassInfo {
+    uint16_t grouping;
+    uint16_t size;
+};
+
+STARTUP_LOCAL extern const struct TlsHeapClassInfo *sdk_tls_heap_class_info;
+STARTUP_LOCAL extern const uint8_t *sdk_tls_heap_size_to_class;
+
 _Static_assert(offsetof(struct CentralHeap, mapping.begin) == 0x10, "central heap mapping bounds");
 _Static_assert(offsetof(struct StandardAllocator, tls_slot) == 0x10, "SDK allocator TLS slot");
 _Static_assert(offsetof(struct StandardAllocator, central_heap) == 0x18, "SDK central heap");
@@ -66,18 +69,20 @@ extern uint32_t heap_manager_allocate(void *manager, uintptr_t *out, size_t size
 extern int central_heap_init(struct CentralHeap *heap, void *memory, size_t size, uint32_t options);
 extern bool central_heap_make_cache(struct CentralHeap *heap, struct CachedHeap *cache);
 extern void *central_heap_allocate(struct CentralHeap *heap, size_t size, size_t align);
-extern void central_heap_free(struct CentralHeap *heap, void *memory);
+extern int central_heap_free(struct CentralHeap *heap, void *memory);
 extern void cached_heap_query(struct CachedHeap *cache, uint32_t action);
 extern void finalize_tls_heap_cache(struct TlsHeapCache *cache);
 extern void *tls_heap_cache_malloc0(const struct TlsHeapCache *cache);
-extern int nlib_virtual_alloc(uintptr_t *address, size_t size);
-extern int nlib_virtual_free(uintptr_t address, size_t size);
-extern int nlib_physical_alloc(uintptr_t address, size_t size, uint32_t permissions);
 extern void construct_tls_central_heap(struct TlsHeapCentral *heap);
 extern void destroy_tls_central_heap(struct TlsHeapCentral *heap);
-extern int init_tls_central_heap(struct TlsHeapCentral *heap, void *memory, size_t size, bool virtual_backing,
-                                 bool option8);
-extern int destroy_pthread_mutex(void *mutex);
+extern void construct_tls_heap_cache(struct TlsHeapCache *cache, struct TlsHeapCentral *heap, uint32_t options);
+extern void *cache_small_memory(struct TlsHeapCentral *heap, uint8_t size_class, size_t alignment, bool internal);
+extern int uncache_small_memory(struct TlsHeapCentral *heap, void *memory);
+extern struct TlsHeapSpan *allocate_tls_heap_pages(struct TlsHeapCentral *heap, size_t pages);
+extern struct TlsHeapSpan *allocate_aligned_tls_heap_pages(struct TlsHeapCentral *heap, size_t pages, size_t alignment);
+extern void free_tls_heap_pages(struct TlsHeapCentral *heap, struct TlsHeapSpan *span);
+extern void report_invalid_heap_pointer(const void *memory);
+extern void nlib_debug_break(const void *memory);
 
 void finalize_thread_heap(uintptr_t cache);
 void cached_heap_reset(struct CachedHeap *cache, struct TlsHeapCache *replacement);
@@ -106,18 +111,13 @@ void construct_standard_allocator(struct StandardAllocator *allocator) {
 }
 
 void construct_tls_central_heap(struct TlsHeapCentral *heap) {
-    heap->initialized = 0;
-    heap->memory = NULL;
-}
-
-int destroy_pthread_mutex(void *mutex) {
-    *(uint8_t *)mutex = 0;
-    return 0;
+    heap->contended = 0;
+    heap->page_count = 0;
 }
 
 void destroy_tls_central_heap(struct TlsHeapCentral *heap) {
-    if (heap->memory)
-        destroy_pthread_mutex(heap->mutex);
+    if (heap->page_count)
+        destroy_pthread_mutex(&heap->mutex);
 }
 
 int central_heap_init(struct CentralHeap *heap, void *memory, size_t size, uint32_t options) {
@@ -170,6 +170,138 @@ int central_heap_init(struct CentralHeap *heap, void *memory, size_t size, uint3
     else
         heap->virtual_backing = virtual_backing;
     return result;
+}
+
+static inline __attribute__((always_inline)) void lock_central_heap(struct TlsHeapCentral *heap) {
+    if (try_lock_pthread_mutex(&heap->mutex))
+        lock_tls_central_heap_slow(heap);
+}
+
+static inline __attribute__((always_inline)) void unlock_central_heap(struct TlsHeapCentral *heap) {
+    __atomic_store_n(&heap->contended, 0, __ATOMIC_RELAXED);
+    unlock_pthread_mutex(&heap->mutex);
+}
+
+bool central_heap_make_cache(struct CentralHeap *heap, struct CachedHeap *destination) {
+    if (!destination)
+        return false;
+    struct TlsHeapCentral *central = heap->implementation;
+    uint8_t size_class = sdk_tls_heap_size_to_class[0x35];
+    lock_central_heap(central);
+    struct TlsHeapCache *cache = cache_small_memory(central, size_class, 0, true);
+    unlock_central_heap(central);
+    if (!cache)
+        return false;
+
+    construct_tls_heap_cache(cache, heap->implementation, heap->mapping.options);
+    central = heap->implementation;
+    lock_central_heap(central);
+    uint32_t divisor = ++central->cache_count * 2;
+    central->cache_limit = divisor ? (uint32_t)(central->page_count * TlsHeapPageSize / divisor) : 0;
+    unlock_central_heap(central);
+    cached_heap_reset(destination, cache);
+    return true;
+}
+
+void *central_heap_allocate(struct CentralHeap *heap, size_t size, size_t alignment) {
+    if (size > INT64_MAX || (alignment & (alignment - 1)))
+        return NULL;
+    struct TlsHeapCentral *central = heap->implementation;
+    if (size == 0) {
+        if (central->malloc0 == 0 || central->malloc0 >= alignment)
+            return (void *)central->malloc0;
+        size = 1;
+    }
+
+    if (alignment > TlsHeapPageSize) {
+        size_t pages = (size + TlsHeapPageSize - 1) / TlsHeapPageSize;
+        lock_central_heap(central);
+        struct TlsHeapSpan *span = allocate_aligned_tls_heap_pages(central, pages, alignment);
+        void *memory = span ? (void *)span->begin : NULL;
+        unlock_central_heap(central);
+        return memory;
+    }
+
+    size_t rounded = (size + alignment - 1) & -alignment;
+    if (rounded <= 0xbf0) {
+        uint8_t size_class = sdk_tls_heap_size_to_class[(rounded + 15) / 16];
+        if (!rounded) {
+            if (size_class)
+                return NULL;
+        } else {
+            size_t slot_size = TlsHeapPageSize;
+            if (size_class) {
+                for (; size_class < 57; ++size_class) {
+                    size_t candidate = sdk_tls_heap_class_info[size_class].size;
+                    if (!(candidate & (alignment - 1))) {
+                        slot_size = candidate;
+                        break;
+                    }
+                }
+            }
+            rounded = slot_size;
+            if (rounded <= 0xbf0) {
+                size_class = sdk_tls_heap_size_to_class[(rounded + 15) / 16];
+                if (size_class) {
+                    if (!rounded)
+                        return NULL;
+                    lock_central_heap(central);
+                    void *memory = cache_small_memory(central, size_class, alignment, false);
+                    unlock_central_heap(central);
+                    return memory;
+                }
+            }
+        }
+    }
+
+    size_t pages = (rounded + TlsHeapPageSize - 1) / TlsHeapPageSize;
+    lock_central_heap(central);
+    struct TlsHeapSpan *span = allocate_tls_heap_pages(central, pages);
+    void *memory = span ? (void *)span->begin : NULL;
+    unlock_central_heap(central);
+    return memory;
+}
+
+void report_invalid_heap_pointer(const void *memory) {
+    nlib_debug_break(memory);
+}
+
+void nlib_debug_break(const void *memory) {
+    (void)memory;
+    __asm__ volatile("udf #0x8002");
+}
+
+int central_heap_free(struct CentralHeap *heap, void *memory) {
+    uintptr_t address = (uintptr_t)memory;
+    if (!address || address == TlsHeapPageSize)
+        return 0;
+    if (address & 7)
+        return EFAULT;
+    struct TlsHeapCentral *central = heap->implementation;
+    size_t page = (address - (uintptr_t)central) / TlsHeapPageSize;
+    if (page >= central->page_count) {
+        report_invalid_heap_pointer(memory);
+        return EFAULT;
+    }
+    __atomic_thread_fence(__ATOMIC_ACQUIRE);
+    if (central->page_tags[page]) {
+        lock_central_heap(central);
+        int result = uncache_small_memory(central, memory);
+        unlock_central_heap(central);
+        if (result)
+            report_invalid_heap_pointer(memory);
+        return result;
+    }
+    if (address & (TlsHeapPageSize - 1)) {
+        report_invalid_heap_pointer(memory);
+        return EFAULT;
+    }
+    lock_central_heap(central);
+    struct TlsHeapSpan *span = page < central->page_count ? central->page_spans[page] : NULL;
+    if (span)
+        free_tls_heap_pages(central, span);
+    unlock_central_heap(central);
+    return span ? 0 : EFAULT;
 }
 
 void initialize_standard_allocator(struct StandardAllocator *allocator, void *memory, size_t size,

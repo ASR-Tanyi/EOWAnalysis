@@ -48,6 +48,7 @@ uint32_t svc_query_memory(struct HorizonMemoryInfo *info, uint32_t *page_info, u
 uint32_t svc_get_info(uint64_t *out, uint32_t id, uint32_t handle, uint64_t sub_id);
 uint32_t svc_set_heap_size(uintptr_t *base, size_t size);
 uint32_t svc_map_physical_memory(uintptr_t address, size_t size);
+uint32_t svc_unmap_physical_memory(uintptr_t address, size_t size);
 uint32_t svc_get_thread_priority(int32_t *priority, uint32_t handle);
 uint32_t svc_get_thread_id(uint64_t *id, uint32_t handle);
 uint32_t svc_arbitrate_lock(uint32_t owner, uint32_t *lock, uint32_t requester);

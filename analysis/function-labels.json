@@ -112,7 +112,12 @@
       "0x1754a4": ["svc_set_heap_size", "Executes Horizon SVC 0x01 and writes the returned heap base in x1 through the saved x0 pointer."],
       "0x17568c": ["svc_map_physical_memory", "Executes Horizon SVC 0x2c with the destination address and size. The VAMM metadata pool uses it to back its unit heap."],
       "0x3712f4": ["initialize_error_context_work_buffer", "Initializes 16 context series, creates unit and expandable heaps, and attaches storage for the series array."],
-      "0x371560": ["handle_error_context_hipc_error", "Extracts a descriptor from the result and forwards it to ContextApiImpl when the writer has been initialized."]
+      "0x371560": ["handle_error_context_hipc_error", "Extracts a descriptor from the result and forwards it to ContextApiImpl when the writer has been initialized."],
+      "0x127980": ["initialize_nlib_error_slot", "The allocation-error converter passes it to pthread_once. It registers a TLS slot for the last SDK result."],
+      "0x127c40": ["initialize_nlib_memory_mode", "The virtual and physical allocation adapters pass it to pthread_once. It caches IsVirtualAddressMemoryEnabled at sdk+0xb8ccc0."],
+      "0x127c60": ["convert_nlib_memory_error", "Records the low 22 bits of the SDK result in the error TLS slot, then maps the result to a libc error number."],
+      "0x146030": ["remove_vamm_range", "FreeAddressRegion calls it after unmapping. It removes the range from the address tree and releases its unit-heap node."],
+      "0x175694": ["svc_unmap_physical_memory", "Executes Horizon SVC 0x2d with the tracked virtual address and size."]
     }
   }
 }

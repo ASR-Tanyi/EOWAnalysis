@@ -13,6 +13,14 @@ struct ProcessRegions {
     struct AddressRegion aslr;
 };
 
+struct VammAllocator;
+
+struct VammManager {
+    struct AddressRegion range;
+    unsigned char lock[0x30];
+    struct VammAllocator *allocator;
+};
+
 STARTUP_LOCAL extern unsigned char *sdk_os_manager_slot;
 STARTUP_LOCAL extern const uintptr_t *sdk_allocator_vtable_slot;
 
@@ -28,6 +36,7 @@ static inline uint32_t thread_handle(const unsigned char *thread) {
 
 _Noreturn void abort_without_message(void);
 _Noreturn void abort_with_result(const uint32_t *result);
+_Noreturn void unexpected_default(void);
 
 static inline bool is_horizon_memory_exhaustion(uint32_t result) {
     uint32_t code = result & 0x3fffff;
@@ -56,6 +65,8 @@ void sdk_recursive_mutex_lock(struct SdkRecursiveMutex *mutex);
 void sdk_recursive_mutex_unlock(struct SdkRecursiveMutex *mutex);
 void acquire_write_lock(void *lock);
 void release_write_lock(void *lock);
+void acquire_read_lock(void *lock);
+void release_read_lock(void *lock);
 
 void query_process_regions(struct ProcessRegions *regions, uint32_t handle);
 void construct_stack_address_allocator(void *storage);
@@ -63,7 +74,15 @@ void construct_address_space_allocator(void *storage, uintptr_t begin, uintptr_t
                                        const struct AddressRegion *excluded, size_t count);
 void construct_vamm_manager(void *storage);
 bool is_virtual_address_memory_enabled(void);
+uint32_t allocate_address_region(uintptr_t *address, size_t size);
+uint32_t free_address_region(uintptr_t address);
+uint32_t allocate_memory_pages(uintptr_t address, size_t size);
+uint32_t allocate_memory_block(uintptr_t *address, size_t size);
+void free_memory_block(uintptr_t address, size_t size);
+void set_memory_permission(uintptr_t address, size_t size, uint32_t permission);
+void set_memory_attribute(uintptr_t address, size_t size, uint32_t attribute);
 
+uint32_t allocate_application_tls_slot(uint32_t *slot, void (*destructor)(uintptr_t));
 uint32_t sdk_allocate_tls_slot(uint32_t *slot, void (*destructor)(uintptr_t));
 uintptr_t get_tls_value(uint32_t slot);
 void set_tls_value(uint32_t slot, uintptr_t value);

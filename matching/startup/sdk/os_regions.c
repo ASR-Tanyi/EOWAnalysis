@@ -12,12 +12,6 @@ struct AddressSpaceAllocator {
     size_t excluded_count;
 };
 
-struct VammManager {
-    struct AddressRegion range;
-    unsigned char lock[0x30];
-    void *allocator;
-};
-
 _Static_assert(offsetof(struct AddressSpaceAllocator, excluded_count) == 0x48, "excluded region count");
 _Static_assert(offsetof(struct VammManager, allocator) == 0x40, "VAMM allocator");
 
@@ -98,7 +92,7 @@ void vamm_initialize_if_enabled(struct VammManager *manager) {
         uint32_t result = svc_get_info(&resource_size, HorizonInfo_SystemResourceTotal, HORIZON_CURRENT_PROCESS, 0);
         if (!result && resource_size) {
             initialize_vamm_allocator(sdk_vamm_allocator, manager->range.base, manager->range.size);
-            manager->allocator = sdk_vamm_allocator;
+            manager->allocator = (void *)sdk_vamm_allocator;
         }
     }
     release_write_lock(manager->lock);

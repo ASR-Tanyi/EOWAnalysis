@@ -1,5 +1,32 @@
 #include "os.h"
 
+extern void initialize_critical_section(uint32_t *lock);
+extern bool try_enter_critical_section(uint32_t *lock);
+
+void initialize_critical_section(uint32_t *lock) {
+    *lock = 0;
+}
+
+void initialize_sdk_mutex(uint32_t *lock) {
+    initialize_critical_section(lock);
+}
+
+bool sdk_mutex_is_owned(const uint32_t *lock) {
+    return critical_section_owned_by_thread(lock);
+}
+
+bool sdk_mutex_trylock(uint32_t *lock) {
+    if (critical_section_owned_by_thread(lock))
+        abort_without_message();
+    return try_enter_critical_section(lock);
+}
+
+bool try_enter_critical_section(uint32_t *lock) {
+    uint32_t owner = thread_handle(current_thread());
+    uint32_t empty = 0;
+    return __atomic_compare_exchange_n(lock, &empty, owner, false, __ATOMIC_ACQUIRE, __ATOMIC_ACQUIRE);
+}
+
 static inline uint32_t load_lock_exclusive(const uint32_t *lock) {
     uint32_t value;
     __asm__ volatile("ldaxr %w0, %1" : "=r"(value) : "Q"(*lock) : "memory");
@@ -147,6 +174,16 @@ _Static_assert(offsetof(struct ReaderWriterLock, writers_condition) == 0x28, "wr
 
 extern void acquire_write_lock_impl(struct ReaderWriterLock *lock);
 extern void release_write_lock_impl(struct ReaderWriterLock *lock);
+extern void acquire_read_lock_impl(struct ReaderWriterLock *lock);
+extern void release_read_lock_impl(struct ReaderWriterLock *lock);
+
+void acquire_read_lock(void *lock) {
+    acquire_read_lock_impl(lock);
+}
+
+void release_read_lock(void *lock) {
+    release_read_lock_impl(lock);
+}
 
 void acquire_write_lock(void *lock) {
     acquire_write_lock_impl(lock);

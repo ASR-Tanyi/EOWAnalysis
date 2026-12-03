@@ -16,6 +16,13 @@ uint32_t svc_map_physical_memory(uintptr_t address, size_t size) {
     return (uint32_t)x0;
 }
 
+uint32_t svc_unmap_physical_memory(uintptr_t address, size_t size) {
+    register uintptr_t x0 __asm__("x0") = address;
+    register size_t x1 __asm__("x1") = size;
+    __asm__ volatile("svc #0x2d" : "+r"(x0) : "r"(x1) : "memory", "cc");
+    return (uint32_t)x0;
+}
+
 uint32_t svc_get_thread_priority(int32_t *priority, uint32_t handle) {
     int32_t *volatile out = priority;
     register uintptr_t x0 __asm__("x0") = (uintptr_t)priority;
