@@ -34,8 +34,9 @@ def write_json(path, value):
     path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
 
 
-def placement_script(path, entry, symbols):
+def placement_script(path, entry, symbols, *, discard_unwind=False):
     sections = "\n".join(f"    KEEP(*(.text.{symbol}))" for symbol in symbols)
+    discard = "  /DISCARD/ : { *(.eh_frame .eh_frame_hdr) }\n" if discard_unwind else ""
     path.write_text(f"""SECTIONS {{
   .text {entry:#x} : SUBALIGN(4) {{
 {sections}
@@ -45,7 +46,7 @@ def placement_script(path, entry, symbols):
   .got : {{ *(.got .got.*) }}
   .data : {{ *(.data .data.*) }}
   .bss : {{ *(.bss .bss.*) }}
-}}
+{discard}}}
 """, encoding="utf-8")
 
 

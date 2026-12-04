@@ -1,6 +1,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "state/registry.h"
+#include "state/substate.h"
+
 /* Fixed native-ABI probes for comparisons across Clang releases. */
 
 struct LightingCoefficients {
@@ -24,12 +27,6 @@ void f_700275d5bc(struct LightingCoefficients *begin,
     }
 }
 
-struct RegistryNode {
-    struct RegistryNode *next;
-    uint64_t hash;
-    uintptr_t key;
-};
-
 static uint64_t hash_pointer(uintptr_t key) {
     const uint64_t multiplier = UINT64_C(0x9ddfea08eb382d69);
     const uint64_t low = (uint64_t)(uint32_t)(key << 3) + 8;
@@ -37,12 +34,6 @@ static uint64_t hash_pointer(uintptr_t key) {
     const uint64_t mix = (low ^ high) * multiplier;
     const uint64_t next = (high ^ mix ^ (mix >> 47)) * multiplier;
     return (next ^ (next >> 47)) * multiplier;
-}
-
-static size_t bucket_for(uint64_t hash, size_t count, int power_of_two) {
-    if (power_of_two)
-        return hash & (count - 1);
-    return hash < count ? hash : hash % count;
 }
 
 struct RegistryNode *f_7002749f50(struct RegistryNode *const *buckets,
@@ -66,58 +57,7 @@ struct RegistryNode *f_7002749f50(struct RegistryNode *const *buckets,
     return NULL;
 }
 
-struct Callback {
-    const struct CallbackTable *table;
-};
-
-struct CallbackTable {
-    unsigned char unknown[0x30];
-    void (*invoke)(struct Callback *, uint32_t *);
-};
-
-struct TransitionCallback {
-    const struct TransitionCallbackTable *table;
-};
-
-struct NameView {
-    const char *data;
-    size_t length;
-};
-
-struct TransitionCallbackTable {
-    unsigned char unknown[0x30];
-    void (*invoke)(struct TransitionCallback *, uint8_t *, const struct NameView *);
-};
-
-struct Substate {
-    unsigned char entry_storage[0x20];
-    struct Callback *enter;
-    unsigned char unknown[0x58];
-    struct Callback *leave;
-    unsigned char padding[8];
-    struct NameView name;
-};
-
-struct SubstateController {
-    const void *table;
-    uint8_t active;
-    unsigned char unknown_09[3];
-    float elapsed;
-    unsigned char unknown_10[0x20];
-    struct TransitionCallback *on_enter;
-    unsigned char unknown_38[8];
-    const struct Substate *begin;
-    const struct Substate *end;
-};
-
 _Static_assert(sizeof(struct LightingCoefficients) == 0x90, "lighting record");
-_Static_assert(sizeof(struct Substate) == 0xa0, "substate record");
-_Static_assert(offsetof(struct Substate, enter) == 0x20, "entry callable");
-_Static_assert(offsetof(struct Substate, leave) == 0x80, "exit callable");
-_Static_assert(offsetof(struct Substate, name) == 0x90, "substate name");
-_Static_assert(offsetof(struct SubstateController, begin) == 0x40, "record list");
-
-extern _Noreturn void f_70016b88a8(void);
 
 void f_70016b86d4(struct SubstateController *self, uint8_t previous) {
     const struct Substate *records = self->begin;

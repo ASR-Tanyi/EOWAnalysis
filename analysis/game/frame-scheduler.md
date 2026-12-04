@@ -51,3 +51,5 @@ When bit 0 of the status is clear, `0x274adcc` calls slot `+0x20` of the object'
 | `0x30855d0` | `0x358648` · `set_scheduler_wait_flag` | The completion callback sets the byte that `queue_work_and_wait` checks at `0x357380`. |
 
 The global queue's worker group is constructed on demand at `0x357484`. Its indexed factory at `0x357560` builds the thread configuration, and `construct_worker_thread_group` starts the workers through `start_callable_thread`. The same group constructor serves the resource manager. [Scheduler assembly](https://asr-tanyi.github.io/EOWAnalysis/#fn/main/357070/asm)
+
+The job invocation and promise completion at `0x3580dc`, the release-store completion callback at `0x358648` and the registry tree removal at `0x274abf0` rebuild byte-for-byte with Clang 17.0.6. [Main game rebuilds](../matching/main.md)

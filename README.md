@@ -18,6 +18,7 @@ Open the [ExeFS Explorer](https://asr-tanyi.github.io/EOWAnalysis/) to browse th
 | [exports.json](analysis/exports.json) | Per-module assembly and C export counts, byte totals and unsupported instructions |
 | [AArch64 rebuild results](#match-rebuilt-aarch64-instruction-bytes) | Commands, real binary differences and six functions that rebuild byte-for-byte |
 | [Clang version comparison](analysis/matching/clang.md) | Nine compiler builds measured against the same native-ABI samples from `main` |
+| [Main game rebuilds](analysis/matching/main.md) | 33 new C reconstructions with Clang 17.0.6, including 26 byte-exact matches |
 
 ## How execution reaches the game
 
@@ -145,6 +146,8 @@ Open `diff.txt` in the selected output directory for the instruction diff. `orig
 These measurements use Clang 22.1.8, the `aarch64-linux-musl` target and `cortex_a57` tuning. The original compiler version and flags are unknown. The comparison build uses per-function sections and disables machine outlining to keep repeated instruction sequences in the function being scored.
 
 The version sweep found that Clang 17.0.6 matched 903 of 1,100 bytes in ten game samples with one shared profile. Clang 18.1.6 tied it with per-function optimization levels. [Clang version comparison](analysis/matching/clang.md)
+
+Use `tools/match_game.py` with Zig 0.12.1 to reproduce the Clang 17.0.6 measurements for the frame scheduler, state lifecycle, registry and graphics helpers. It places direct branches and links references to known globals at their addresses in the checked-in NSO. [Main game rebuilds](analysis/matching/main.md)
 
 **How the score works.** A differing byte at the same function offset counts once. Extra or missing tail bytes also count once each. An exact result requires equal lengths, identical bytes and zero pending relocations. The sweep picks an exact result first, then minimizes differing bytes, then pending relocations, keeping the first profile on a tie. `diff.txt` aligns matching instruction runs so an inserted instruction is easier to see. The byte score always uses the original offsets.
 
