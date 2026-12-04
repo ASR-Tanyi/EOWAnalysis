@@ -17,6 +17,7 @@ Open the [ExeFS Explorer](https://asr-tanyi.github.io/EOWAnalysis/) to browse th
 | [baseline.json](analysis/baseline.json) | Input hashes and build IDs, function and switch counts, startup edges and unresolved transfers |
 | [exports.json](analysis/exports.json) | Per-module assembly and C export counts, byte totals and unsupported instructions |
 | [AArch64 rebuild results](#match-rebuilt-aarch64-instruction-bytes) | Commands, real binary differences and six functions that rebuild byte-for-byte |
+| [Clang version comparison](analysis/matching/clang.md) | Nine compiler builds measured against the same native-ABI samples from `main` |
 
 ## How execution reaches the game
 
@@ -142,6 +143,8 @@ Open `diff.txt` in the selected output directory for the instruction diff. `orig
 | [nnMain, checked-in CPU-state lift](analysis/matching/nnMain.json) | `-Oz` | 8,456 | 23,936 | 23,393, with 143 pending relocations |
 
 These measurements use Clang 22.1.8, the `aarch64-linux-musl` target and `cortex_a57` tuning. The original compiler version and flags are unknown. The comparison build uses per-function sections and disables machine outlining to keep repeated instruction sequences in the function being scored.
+
+The version sweep found that Clang 17.0.6 matched 903 of 1,100 bytes in ten game samples with one shared profile. Clang 18.1.6 tied it with per-function optimization levels. [Clang version comparison](analysis/matching/clang.md)
 
 **How the score works.** A differing byte at the same function offset counts once. Extra or missing tail bytes also count once each. An exact result requires equal lengths, identical bytes and zero pending relocations. The sweep picks an exact result first, then minimizes differing bytes, then pending relocations, keeping the first profile on a tie. `diff.txt` aligns matching instruction runs so an inserted instruction is easier to see. The byte score always uses the original offsets.
 
