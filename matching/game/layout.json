@@ -1,12 +1,14 @@
 {
   "build_id": "9f221e1afa65ba5443e955158ab97da871e5e41f",
   "sources": {
-    "scheduler/frame_tasks.c": ["0x352080", "0x356aa0", "0x3580dc", "0x358150", "0x358648", "0x359358", "0x2746a24"],
+    "scheduler/frame_tasks.c": ["0x352080", "0x356aa0", "0x3580dc", "0x358150", "0x358648", "0x358658", "0x358668", "0x358698", "0x359138", "0x3591e0", "0x359358", "0x503dcc", "0x2746a24"],
     "scheduler/frame_timing.c": ["0x356f58"],
+    "scheduler/callable.c": ["0x35b60c"],
+    "scheduler/thread_jobs.c": ["0x331480", "0x355018", "0x35501c", "0x355050", "0x355068", "0x35506c", "0x355070", "0x5035b0", "0x274ba20", "0x274ba80"],
     "state/lifecycle.c": ["0x165acf0", "0x165acf4", "0x165ad18", "0x165ad20", "0x165b5d8", "0x169c42c", "0x169c430", "0x16b8778", "0x16b88bc", "0x16b88c0", "0x16b88e4", "0x16b9420"],
     "state/types.c": ["0x165b4a8", "0x165b580", "0x169d11c", "0x169d1f4", "0x16b88f0", "0x16b89c8"],
     "state/title_cleanup.c": ["0x16ba4b0"],
-    "state/registry.c": ["0x274aa90", "0x274abf0"],
+    "state/registry.c": ["0x274aa90", "0x274abf0", "0x274ad00", "0x274affc", "0x274b000", "0x274b034", "0x274b04c", "0x274b050"],
     "graphics/queue.c": ["0x32ca20"],
     "lighting/bounds.c": ["0x235ef7c", "0x235ff08", "0x275c0a8"],
     "compiler_probes.c": ["0x16b86d4", "0x16b8838", "0x2749f50", "0x275d5bc"]
@@ -14,6 +16,12 @@
   "bindings": {
     "bad_function_call_text": "0x28a543b",
     "future_error_text": "0x28aaa6d",
+    "frame_queue_callback_table": "0x3084a80",
+    "thread_job_dso_handle": "0x3074e70",
+    "registry_iteration_table": "0x3436ca8",
+    "queued_thread_job_table": "0x3445380",
+    "thread_payload_table": "0x34483f8",
+    "scheduler_job_owner_table": "0x3448438",
     "vector_diagnostic_name": "0x289cf19",
     "frame_delta": "0x34d1960",
     "previous_frame_time": "0x34cada8",

@@ -1,4 +1,4 @@
-#include "../abi.h"
+#include "job.h"
 
 struct WorkerService {
     unsigned char unknown[0x3a0];
@@ -43,22 +43,8 @@ _Noreturn __attribute__((noinline)) void f_7000358150(void) {
     verbose_abort(future_error_text);
 }
 
-struct VoidCallable {
-    const struct VoidCallableTable *table;
-};
-
-struct VoidCallableTable {
-    unsigned char unknown[0x30];
-    void (*invoke)(struct VoidCallable *);
-};
-
-struct ThreadPayload {
-    unsigned char storage[0x30];
-    struct VoidCallable *callable;
-};
-
 void f_7000359358(const struct ThreadPayload *payload) {
-    struct VoidCallable *callable = payload->callable;
+    struct VoidCallable *callable = payload->function.target;
     if (!callable)
         f_7000356aa0();
     callable->table->invoke(callable);
@@ -83,12 +69,10 @@ void f_7002746a24(const struct NotificationPayload *payload) {
     payload->run(payload->argument);
 }
 
-struct SchedulerJobBody {
-    const struct SchedulerJobTable *table;
-};
-
 struct SchedulerJobTable {
-    unsigned char unknown[0x28];
+    unsigned char unknown[0x18];
+    void (*destroy_inline)(struct SchedulerJobBody *);
+    void (*destroy_heap)(struct SchedulerJobBody *);
     void (*invoke)(struct SchedulerJobBody *);
 };
 
@@ -99,28 +83,18 @@ struct FutureState {
     uint8_t flags;
 };
 
-struct SchedulerJob {
-    unsigned char storage[0x20];
-    struct SchedulerJobBody *work;
-    unsigned char padding[8];
-    struct FutureState *promise;
-};
-
-struct QueuedJob {
-    const void *table;
-    struct SchedulerJob *job;
-};
-
 extern void destroy_exception_ptr(void **)
     __asm__("_ZNSt13exception_ptrD1Ev");
 extern void fulfill_void_promise(struct FutureState **)
     __asm__("_ZNSt3__17promiseIvE9set_valueEv");
+extern void destroy_void_promise(struct FutureState **)
+    __asm__("_ZNSt3__17promiseIvED1Ev");
+extern void destroy_weak_count(struct SharedControl *)
+    __asm__("_ZNSt3__119__shared_weak_countD2Ev");
 
 _Static_assert(offsetof(struct FutureState, flags) == 0x28, "future state flags");
-_Static_assert(offsetof(struct SchedulerJob, promise) == 0x30, "scheduler promise");
 
-void f_70003580dc(const struct QueuedJob *queued) {
-    struct SchedulerJob *job = queued->job;
+static inline __attribute__((always_inline)) void invoke_job_and_fulfill(struct SchedulerJob *job) {
     struct FutureState *state = job->promise;
     if (!state || (state->flags & 1))
         f_7000358150();
@@ -132,4 +106,49 @@ void f_70003580dc(const struct QueuedJob *queued) {
     struct SchedulerJobBody *work = job->work;
     work->table->invoke(work);
     fulfill_void_promise(&job->promise);
+}
+
+void f_70003580dc(const struct QueuedJob *queued) {
+    invoke_job_and_fulfill(queued->job);
+}
+
+void f_7000503dcc(const struct QueuedJob *queued) {
+    invoke_job_and_fulfill(queued->job);
+}
+
+static inline void destroy_scheduler_job(struct SchedulerJob *job) {
+    destroy_void_promise(&job->promise);
+
+    struct SchedulerJobBody *storage = (struct SchedulerJobBody *)job->storage;
+    struct SchedulerJobBody *work = job->work;
+    if (work == storage)
+        storage->table->destroy_inline(storage);
+    else if (work)
+        work->table->destroy_heap(work);
+}
+
+void f_7000359138(struct SchedulerJob *job) {
+    invoke_job_and_fulfill(job);
+    destroy_scheduler_job(job);
+    _ZdlPv(job);
+}
+
+void f_70003591e0(struct ThreadPayload *payload) {
+    payload->body.table = &thread_payload_table;
+    destroy_void_function(&payload->function);
+}
+
+void f_7000358658(struct SharedControl *control) {
+    control->table = &scheduler_job_owner_table;
+    destroy_weak_count(control);
+}
+
+void f_7000358668(struct SharedControl *control) {
+    control->table = &scheduler_job_owner_table;
+    destroy_weak_count(control);
+    _ZdlPv(control);
+}
+
+void f_7000358698(struct SchedulerJobOwner *owner) {
+    destroy_scheduler_job(&owner->job);
 }

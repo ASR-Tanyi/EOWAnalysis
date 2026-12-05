@@ -19,6 +19,7 @@ Open the [ExeFS Explorer](https://asr-tanyi.github.io/EOWAnalysis/) to browse th
 | [AArch64 rebuild results](#match-rebuilt-aarch64-instruction-bytes) | Commands, real binary differences and six functions that rebuild byte-for-byte |
 | [Clang version comparison](analysis/matching/clang.md) | Nine compiler builds measured against the same native-ABI samples from `main` |
 | [Main game rebuilds](analysis/matching/main.md) | 33 new C reconstructions with Clang 17.0.6, including 26 byte-exact matches |
+| [Frame scheduler and thread jobs](analysis/matching/thread-jobs.md) | 23 C reconstructions with Clang 17.0.6, including 18 byte-exact matches |
 
 ## How execution reaches the game
 
@@ -55,9 +56,9 @@ Every indexed entry has a display name, a module-relative address and evidence f
 | Name source | Entries | Evidence |
 | --- | ---: | --- |
 | ELF symbol | 37,761 | Dynamic symbol or verified PLT import. The explorer uses demangled C++ display names when `c++filt` is available during indexing. |
-| Reviewed alias | 276 | Build-specific labels from instruction review, including `rtld_entry`, `initialize_root_game_state`, and `present_nvn_window_texture`. |
-| Inferred alias | 174,485 | Instruction patterns, direct SDK calls, relocated init/fini arrays, or vtable slots identified from RTTI or a store of the table pointer. |
-| CFG-only alias | 110,816 | Recovered transfer structure such as a switch, a register branch or a leaf function. The game-level purpose is unknown. |
+| Reviewed alias | 294 | Build-specific labels from instruction review, including `rtld_entry`, `initialize_root_game_state`, and `present_nvn_window_texture`. |
+| Inferred alias | 174,475 | Instruction patterns, direct SDK calls, relocated init/fini arrays, or vtable slots identified from RTTI or a store of the table pointer. |
+| CFG-only alias | 110,808 | Recovered transfer structure such as a switch, a register branch or a leaf function. The game-level purpose is unknown. |
 
 Reviewed aliases are keyed by the NSO build ID and function RVA. For example, `initialize_game_subsystems` at `main+0x33a560` reaches time setup, ROM mount and Npad initialization. The alias `nn_g3d_MaterialAnimObj_virtual_4_80a0` describes slot 4 of an RTTI-backed vtable. The alias `vtable_3085068_slot_2_345d44` identifies a likely slot in a table whose address is written by `main+0x345d78`. [Reviewed aliases](analysis/function-labels.json)
 
@@ -147,7 +148,7 @@ These measurements use Clang 22.1.8, the `aarch64-linux-musl` target and `cortex
 
 The version sweep found that Clang 17.0.6 matched 903 of 1,100 bytes in ten game samples with one shared profile. Clang 18.1.6 tied it with per-function optimization levels. [Clang version comparison](analysis/matching/clang.md)
 
-Use `tools/match_game.py` with Zig 0.12.1 to reproduce the Clang 17.0.6 measurements for the frame scheduler, state lifecycle, registry and graphics helpers. It places direct branches and links references to known globals at their addresses in the checked-in NSO. [Main game rebuilds](analysis/matching/main.md)
+Use `tools/match_game.py` with Zig 0.12.1 to reproduce the Clang 17.0.6 measurements for the frame scheduler, thread-local jobs, state lifecycle, registry and graphics helpers. It places direct branches and links references to known globals at their addresses in the checked-in NSO. [Main game rebuilds](analysis/matching/main.md) · [Thread job rebuilds](analysis/matching/thread-jobs.md)
 
 **How the score works.** A differing byte at the same function offset counts once. Extra or missing tail bytes also count once each. An exact result requires equal lengths, identical bytes and zero pending relocations. The sweep picks an exact result first, then minimizes differing bytes, then pending relocations, keeping the first profile on a tie. `diff.txt` aligns matching instruction runs so an inserted instruction is easier to see. The byte score always uses the original offsets.
 

@@ -2,6 +2,8 @@
 
 The frame scheduler and state lifecycle pass adds **33 native-ABI C reconstructions**, with **26 byte-exact matches**. Four earlier compiler probes also run in this batch. The target is `aarch64-linux-musl` with Cortex-A57 tuning. Zig 0.12.1 supplies Clang and LLD 17.0.6. All reported addresses refer to build `9f221e1afa65ba5443e955158ab97da871e5e41f` of `main`. [Compiler comparison](clang.md) · [Frame call graph](../game/frame-scheduler.md)
 
+The subsequent pass follows the frame scheduler into the state dispatcher and thread-local job queue. [Thread job rebuilds](thread-jobs.md)
+
 The benchmark starts at `-O2 -mno-implicit-float` and sweeps optimization, scheduling, unwind and PIC settings for bodies with differences. Direct calls are placed using known function and import addresses. The linker resolves other references using the original virtual addresses recorded in the layout. Differing bytes include any unmatched tail. Each exact result has the original size and zero pending relocations. [Build and placement inputs](../../matching/game/layout.json)
 
 ## Frame scheduler

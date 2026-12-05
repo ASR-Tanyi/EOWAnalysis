@@ -53,3 +53,9 @@ When bit 0 of the status is clear, `0x274adcc` calls slot `+0x20` of the object'
 The global queue's worker group is constructed on demand at `0x357484`. Its indexed factory at `0x357560` builds the thread configuration, and `construct_worker_thread_group` starts the workers through `start_callable_thread`. The same group constructor serves the resource manager. [Scheduler assembly](https://asr-tanyi.github.io/EOWAnalysis/#fn/main/357070/asm)
 
 The job invocation and promise completion at `0x3580dc`, the release-store completion callback at `0x358648` and the registry tree removal at `0x274abf0` rebuild byte-for-byte with Clang 17.0.6. [Main game rebuilds](../matching/main.md)
+
+## Thread-local queue
+
+Frame task 1 reads the thread pointer register after dispatching state updates. The queue starts at thread pointer `+0x10` and its initialization guard is at `+0xa0`. First use sets the owner thread, initializes the mutex and condition variable, and registers `destroy_thread_local_job_queue` at `0x355138`. Ordinary frame dispatch and thread exit both drain the queue through `run_one_thread_local_job`. [Frame task assembly](https://asr-tanyi.github.io/EOWAnalysis/#fn/main/355070/asm)
+
+`enqueue_thread_local_job` copies its input callable into a promise-backed job and appends it under the queue mutex. Table `0x3445380` supplies `run_thread_local_job_and_signal_completion` at slot `+0x30`. The queue runner removes a `0x30`-byte entry, unlocks the queue, increments the active-job count and invokes the callable. It decrements the count before destroying the local copy. Each deque block holds 85 entries. [Queue assembly](https://asr-tanyi.github.io/EOWAnalysis/#fn/main/274ba80/asm) · [Thread job rebuilds](../matching/thread-jobs.md)
