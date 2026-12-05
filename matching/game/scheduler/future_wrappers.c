@@ -26,6 +26,20 @@ static inline void invoke_and_return_empty_future(struct SchedulerFuture *result
     result->state = NULL;
 }
 
+void f_7000345a6c(int32_t id, int32_t group, const struct VoidFunction *function) {
+    struct VoidFunction copy;
+    copy_void_function(&copy, function);
+    struct FutureTaskWrapper *wrapper = _Znwm(sizeof(*wrapper));
+    wrapper->callable.table = &frame_future_wrapper_table;
+    move_void_function(&wrapper->function, &copy);
+
+    struct VoidFunction scheduled;
+    scheduled.target = &wrapper->callable;
+    f_7000355160(&frame_scheduler, &id, &scheduled, group);
+    destroy_void_function(&scheduled);
+    destroy_void_function(&copy);
+}
+
 void f_7000356844(struct FutureTaskWrapper *wrapper) {
     wrapper->callable.table = &frame_future_wrapper_table;
     destroy_void_function(&wrapper->function);

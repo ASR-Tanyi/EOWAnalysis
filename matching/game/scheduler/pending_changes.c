@@ -1,20 +1,7 @@
 #include "scheduler.h"
 
-enum { CHANGES_PER_BLOCK = 51 };
-
-struct RemovedTask {
-    struct VoidFunction function;
-    struct SchedulerFuture future;
-};
-
-extern void f_7000355830(struct Scheduler *, const int32_t *, struct VoidFunction *, uint32_t);
-extern void f_7000359970(struct RemovedTask *, struct Scheduler *, const int32_t *);
-extern void f_70003320e0(struct TaskGroup *root);
-
-_Static_assert(offsetof(struct RemovedTask, future) == 0x30, "removed task future");
-
-static inline struct SchedulerChange *front_change(const struct SchedulerChangeDeque *changes) {
-    return &changes->begin[changes->first / CHANGES_PER_BLOCK][changes->first % CHANGES_PER_BLOCK];
+static inline struct SchedulerChange *front_change(const struct BlockDeque *changes) {
+    return deque_entry(changes, changes->first, CHANGES_PER_BLOCK, sizeof(struct SchedulerChange));
 }
 
 void f_7000359378(struct SchedulerChangeCallback *callback) {
@@ -43,7 +30,7 @@ void f_70003593cc(struct SchedulerChangeCallback *callback) {
 
 void f_70003593d0(const struct SchedulerChangeCallback *callback) {
     struct Scheduler *scheduler = callback->scheduler;
-    struct SchedulerChangeDeque *changes = &scheduler->changes;
+    struct BlockDeque *changes = &scheduler->changes;
 
     for (;;) {
         struct SchedulerChange pending;
@@ -100,7 +87,7 @@ void f_70003593d0(const struct SchedulerChangeCallback *callback) {
             mutex_unlock(&scheduler->group_mutex);
             break;
         case CHANGE_TASK_GROUP: {
-            uint32_t group = pending.group;
+            int32_t group = pending.group;
             struct RemovedTask removed;
             struct VoidFunction insertion;
             f_7000359970(&removed, scheduler, &pending.id);

@@ -22,7 +22,7 @@ struct SchedulerWorkerGroup {
     struct SchedulerWorker *begin;
     struct SchedulerWorker *end;
     struct SchedulerWorker *limit;
-    struct CallableDeque jobs;
+    struct BlockDeque jobs;
     uint64_t mutex;
     uint64_t condition;
 };
@@ -69,18 +69,6 @@ GAME_INDIRECT_CALL void f_7000358e00(struct SchedulerWorker *result GAME_INDIREC
     move_void_function(&captured, function);
     create(result, worker, &captured);
     destroy_void_function(&captured);
-}
-
-static inline struct TaskGroup *next_group(struct TaskGroup *group) {
-    if (group->right) {
-        group = group->right;
-        while (group->left)
-            group = group->left;
-        return group;
-    }
-    while (group->parent->left != group)
-        group = group->parent;
-    return group->parent;
 }
 
 static inline void ensure_scheduler_workers(void) {
@@ -145,7 +133,8 @@ void f_7000357070(struct Scheduler *scheduler) {
     struct TaskGroup *end = (struct TaskGroup *)&scheduler->root;
     for (struct TaskGroup *group = scheduler->first; group != end; group = next_group(group)) {
         uint32_t pending = 0;
-        for (struct ScheduledTask *task = group->tasks.first; task; task = task->next) {
+        for (struct TaskHashNode *entry = group->tasks.first; entry; entry = entry->next) {
+            struct ScheduledTask *task = (struct ScheduledTask *)entry;
             struct VoidCallable *target = task->function.target;
             if (!target)
                 f_7000356aa0();

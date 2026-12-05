@@ -70,6 +70,8 @@ The Title finalizer queues IDs `0x4f` and `0x50` and switches the controller to 
 
 `initialize_main_game_state` loads `kodama/PlayRegionCamera.kobin` at `0x165b6d4` and looks up `MainCamera` at `0x165b75c`. It loads the common event bundle and builds a batch dependency at `0x165d7bc`. It also registers a task with group `0x927c` and a dynamically assigned ID in the nested frame scheduler at `0x165c00c`. Its callable table `0x312abb8` resolves to `update_main_scheduled_dependency` at slot `+0x30`. The task uses the captured service's `+0x20` object when available. [Main initializer assembly](https://asr-tanyi.github.io/EOWAnalysis/#fn/main/165b600/asm)
 
+The callback's inline and heap clone methods copy the borrowed service pointer at `+0x08`. All six lifetime methods in its table rebuild byte for byte with Clang 17.0.6. [Task registration rebuilds](../matching/task-registration.md)
+
 The Main initializer adds six jobs and schedules them through `schedule_boot_job_chain` at `0x165e084`.
 
 | Append site | Callable table | Slot `+0x30` |

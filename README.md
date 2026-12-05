@@ -21,6 +21,7 @@ Open the [ExeFS Explorer](https://asr-tanyi.github.io/EOWAnalysis/) to browse th
 | [Main game rebuilds](analysis/matching/main.md) | 33 new C reconstructions with Clang 17.0.6, including 26 byte-exact matches |
 | [Frame scheduler and thread jobs](analysis/matching/thread-jobs.md) | 23 C reconstructions with Clang 17.0.6, including 18 byte-exact matches |
 | [Frame dispatch and futures](analysis/matching/frame-dispatch.md) | 34 C reconstructions with Clang 17.0.6, including 31 byte-exact matches |
+| [Task registration and removal](analysis/matching/task-registration.md) | 18 C reconstructions with Clang 17.0.6, including six byte-exact matches |
 
 ## How execution reaches the game
 
@@ -57,9 +58,9 @@ Every indexed entry has a display name, a module-relative address and evidence f
 | Name source | Entries | Evidence |
 | --- | ---: | --- |
 | ELF symbol | 37,761 | Dynamic symbol or verified PLT import. The explorer uses demangled C++ display names when `c++filt` is available during indexing. |
-| Reviewed alias | 322 | Build-specific labels from instruction review, including `rtld_entry`, `initialize_root_game_state`, and `present_nvn_window_texture`. |
-| Inferred alias | 174,463 | Instruction patterns, direct SDK calls, relocated init/fini arrays, or vtable slots identified from RTTI or a store of the table pointer. |
-| CFG-only alias | 110,792 | Recovered transfer structure such as a switch, a register branch or a leaf function. The game-level purpose is unknown. |
+| Reviewed alias | 333 | Build-specific labels from instruction review, including `rtld_entry`, `initialize_root_game_state`, and `present_nvn_window_texture`. |
+| Inferred alias | 174,457 | Instruction patterns, direct SDK calls, relocated init/fini arrays, or vtable slots identified from RTTI or a store of the table pointer. |
+| CFG-only alias | 110,787 | Recovered transfer structure such as a switch, a register branch or a leaf function. The game-level purpose is unknown. |
 
 Reviewed aliases are keyed by the NSO build ID and function RVA. For example, `initialize_game_subsystems` at `main+0x33a560` reaches time setup, ROM mount and Npad initialization. The alias `nn_g3d_MaterialAnimObj_virtual_4_80a0` describes slot 4 of an RTTI-backed vtable. The alias `vtable_3085068_slot_2_345d44` identifies a likely slot in a table whose address is written by `main+0x345d78`. [Reviewed aliases](analysis/function-labels.json)
 

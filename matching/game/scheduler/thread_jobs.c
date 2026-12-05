@@ -9,14 +9,14 @@ struct FrameQueueCallback {
 extern GAME_LOCAL const struct VoidCallableTable frame_queue_callback_table;
 extern GAME_LOCAL const struct VoidCallableTable queued_thread_job_table;
 
-void f_7000331480(struct CallableDeque *jobs) {
+void f_7000331480(struct BlockDeque *jobs) {
     if (jobs->begin != jobs->end) {
-        struct VoidFunction **block = jobs->begin + jobs->first / CALLABLES_PER_BLOCK;
-        struct VoidFunction *entry = *block + jobs->first % CALLABLES_PER_BLOCK;
+        void **block = jobs->begin + jobs->first / CALLABLES_PER_BLOCK;
+        struct VoidFunction *entry = (struct VoidFunction *)*block + jobs->first % CALLABLES_PER_BLOCK;
         struct VoidFunction *end = deque_at(jobs, jobs->first + jobs->size);
         while (entry != end) {
             destroy_void_function(entry);
-            if (++entry == *block + CALLABLES_PER_BLOCK)
+            if (++entry == (struct VoidFunction *)*block + CALLABLES_PER_BLOCK)
                 entry = *++block;
         }
     }
@@ -32,7 +32,7 @@ void f_7000331480(struct CallableDeque *jobs) {
             jobs->first = CALLABLES_PER_BLOCK / 2;
         if (blocks == 2)
             jobs->first = CALLABLES_PER_BLOCK;
-        for (struct VoidFunction **block = jobs->begin; block != jobs->end; ++block)
+        for (void **block = jobs->begin; block != jobs->end; ++block)
             _ZdlPv(*block);
         jobs->end = jobs->begin;
     }

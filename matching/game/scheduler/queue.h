@@ -4,18 +4,18 @@
 
 enum { CALLABLES_PER_BLOCK = 85 };
 
-struct CallableDeque {
-    struct VoidFunction **allocation;
-    struct VoidFunction **begin;
-    struct VoidFunction **end;
-    struct VoidFunction **limit;
+struct BlockDeque {
+    void **allocation;
+    void **begin;
+    void **end;
+    void **limit;
     size_t first;
     size_t size;
 };
 
 struct ThreadJobQueue {
     uintptr_t owner;
-    struct CallableDeque jobs;
+    struct BlockDeque jobs;
     uint64_t mutex;
     uint64_t condition;
     struct VoidFunction notify;
@@ -27,7 +27,7 @@ extern void mutex_unlock(void *) __asm__("_ZNSt3__15mutex6unlockEv");
 extern void notify_all(void *) __asm__("_ZNSt3__118condition_variable10notify_allEv");
 extern uintptr_t pthread_self(void);
 extern int __cxa_thread_atexit(void (*destroy)(void *), void *object, const void *dso);
-extern void f_70003578d0(struct CallableDeque *jobs);
+extern void f_70003578d0(struct BlockDeque *jobs);
 extern void f_700274ba20(void *queue);
 extern _Bool f_700274ba80(struct ThreadJobQueue *queue);
 extern GAME_LOCAL const unsigned char thread_job_dso_handle[];
@@ -38,8 +38,14 @@ _Static_assert(offsetof(struct ThreadJobQueue, notify) == 0x50, "queue notifier"
 _Static_assert(offsetof(struct ThreadJobQueue, active) == 0x80, "running job count");
 _Static_assert(sizeof(struct ThreadJobQueue) == 0x90, "thread-local queue extent");
 
-static inline struct VoidFunction *deque_at(const struct CallableDeque *jobs, size_t index) {
-    return &jobs->begin[index / CALLABLES_PER_BLOCK][index % CALLABLES_PER_BLOCK];
+static inline void *deque_entry(const struct BlockDeque *deque, size_t index,
+                                size_t entries_per_block, size_t entry_size) {
+    unsigned char *block = deque->begin[index / entries_per_block];
+    return block + index % entries_per_block * entry_size;
+}
+
+static inline struct VoidFunction *deque_at(const struct BlockDeque *jobs, size_t index) {
+    return deque_entry(jobs, index, CALLABLES_PER_BLOCK, sizeof(struct VoidFunction));
 }
 
 static inline struct ThreadJobQueue *current_thread_job_queue(void) {
@@ -49,7 +55,7 @@ static inline struct ThreadJobQueue *current_thread_job_queue(void) {
     if (!(*initialized & 1)) {
         uintptr_t owner = pthread_self();
         queue->owner = owner;
-        queue->jobs = (struct CallableDeque){0};
+        queue->jobs = (struct BlockDeque){0};
         queue->mutex = 1;
         queue->condition = 1;
         queue->notify.target = NULL;
@@ -61,7 +67,7 @@ static inline struct ThreadJobQueue *current_thread_job_queue(void) {
 }
 
 static inline __attribute__((always_inline)) void append_queued_job(
-    struct CallableDeque *jobs, struct SchedulerJobOwner *owner, const struct VoidCallableTable *table) {
+    struct BlockDeque *jobs, struct SchedulerJobOwner *owner, const struct VoidCallableTable *table) {
     size_t capacity = jobs->begin == jobs->end ? 0 : (jobs->end - jobs->begin) * CALLABLES_PER_BLOCK - 1;
     if (jobs->first + jobs->size == capacity)
         f_70003578d0(jobs);

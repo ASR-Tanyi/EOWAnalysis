@@ -27,7 +27,8 @@ void f_7000358190(struct TaskWaitCallback *callback) {
 }
 
 void f_70003581a0(const struct TaskWaitCallback *callback) {
-    for (struct ScheduledTask *task = callback->tasks->first; task; task = task->next) {
+    for (struct TaskHashNode *entry = callback->tasks->first; entry; entry = entry->next) {
+        struct ScheduledTask *task = (struct ScheduledTask *)entry;
         if (task->future.state)
             get_scheduler_future(&task->future);
     }

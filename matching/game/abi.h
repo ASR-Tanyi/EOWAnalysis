@@ -8,6 +8,7 @@
 extern void _ZdlPv(void *object);
 extern void *_Znwm(size_t size) __attribute__((malloc));
 extern _Noreturn void f_7000356aa0(void);
+extern void f_7000359dc0(void *root, void *node);
 
 struct SharedControl {
     const struct SharedControlTable *table;

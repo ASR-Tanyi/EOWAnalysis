@@ -22,7 +22,7 @@ The nested scheduler uses `register_frame_task` to wrap each callable in table `
 | `0x3438e8` | 14 | `0xabe0` | `0x3084cc0` | `0x350350` · Processes shared records and can free unit-heap entries at `0x351560` and `0x351710`. |
 | `0x343940` | 3 | `0x6d60` | `0x3084d08` | `0x350288` · `run_frame_ui_resource_updates`. Initializes the font registry on demand and tail-calls `update_ui_resource_registry`. |
 
-The Main state initializer adds a dynamically numbered task in group `0x927c` at `0x165c00c`. [Main initialization](post-logo-states.md#main-initialization-and-updates)
+The Main state initializer adds a dynamically numbered task in group `0x927c` at `0x165c00c`. `register_scheduled_task_by_id` reserves the ID before placing the callback in the group or appending a deferred insert. `unregister_async_request` removes the reservation and either extracts the committed callback and future or appends a deferred remove. `nnMain` calls it at `0x361358`. [Main initialization](post-logo-states.md#main-initialization-and-updates) · [Task registration rebuilds](../matching/task-registration.md)
 
 After the current tasks and futures have been handled, `queue_work_and_wait` invokes its locally constructed callable at `0x3574fc`. The table `0x3085520` gives `apply_pending_scheduler_changes` at slot `+0x30`. That routine drains insert, remove, clear and change-group operations and clears the scheduler's active byte at `+0x88`, which `queue_work_and_wait` set on entry. [Frame dispatch rebuilds](../matching/frame-dispatch.md)
 

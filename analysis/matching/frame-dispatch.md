@@ -36,7 +36,7 @@ The post-dispatch callback at `0x3593d0` removes each `0x50`-byte change record 
 | `queue_work_and_wait` | `0x357070` | 1256 → 1132 | 1133 |
 | `wait_for_scheduler_task_futures` | `0x3581a0` | 484 → 436 | 263 |
 | `run_wait_completion_job` | `0x3585bc` | 104 → 104 | **0** |
-| `apply_pending_scheduler_changes` | `0x3593d0` | 1440 → 1264 | 1260 |
+| `apply_pending_scheduler_changes` | `0x3593d0` | 1440 → 1268 | 1259 |
 | `invoke_worker_thread_factory` | `0x358e00` | 184 → 184 | **0** |
 | `finalize_scheduler_worker_group` | `0x33133c` | 8 → 8 | **0** |
 

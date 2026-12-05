@@ -68,8 +68,6 @@ struct RegistryTree {
     size_t count;
 };
 
-extern void f_7000359dc0(struct RegistryTreeNode *root, struct RegistryTreeNode *node);
-
 _Static_assert(offsetof(struct RegistryTreeNode, record.registration_owner) == 0x30, "registration owner");
 _Static_assert(offsetof(struct RegistryTreeNode, record.object_owner) == 0x50, "object owner");
 
