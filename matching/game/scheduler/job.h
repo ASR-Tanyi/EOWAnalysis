@@ -33,8 +33,21 @@ struct QueuedJob {
     struct SharedControl *control;
 };
 
+struct WaitCompletion {
+    struct SchedulerJobBody body;
+    uint8_t *finished;
+    unsigned char tail[8];
+};
+
+extern void construct_void_promise(struct FutureState **)
+    __asm__("_ZNSt3__17promiseIvEC1Ev");
 extern GAME_LOCAL const struct SchedulerJobTable thread_payload_table;
 extern GAME_LOCAL const struct SharedControlTable scheduler_job_owner_table;
+
+static inline void initialize_job_owner(struct SchedulerJobOwner *owner) {
+    owner->control = (struct SharedControl){&scheduler_job_owner_table, 0};
+    owner->weak_owners = 0;
+}
 
 _Static_assert(sizeof(struct ThreadPayload) == 0x50, "thread payload allocation");
 _Static_assert(offsetof(struct ThreadPayload, function.target) == 0x30, "thread payload target");

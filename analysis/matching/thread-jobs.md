@@ -2,6 +2,8 @@
 
 This pass adds **23 native-ABI C reconstructions**, with **18 byte-exact matches** using Clang 17.0.6. It follows `nnMain` through the frame scheduler to `drain_frame_callback_queue`, the state registry dispatcher and the thread-local job queue. It also follows the worker constructor to the native thread entry and the shared promise-backed job methods. All offsets refer to `main` build `9f221e1afa65ba5443e955158ab97da871e5e41f`. [Frame call graph](../game/frame-scheduler.md) · [Previous main rebuilds](main.md)
 
+The next pass rebuilds the top-level dispatcher and the handoff between the worker and the waiting thread. [Frame dispatch rebuilds](frame-dispatch.md)
+
 ## Queue and registry paths
 
 `drain_frame_callback_queue` updates the registry, initializes the current thread's queue on first use and runs pending callbacks. A pop copies an inline callable or takes ownership of a heap pointer under the mutex. The runner invokes it after unlocking and destroys the local copy using the corresponding vtable slot. On thread exit, the queue destructor drains pending jobs before freeing the deque. [Queue C](../../matching/game/scheduler/thread_jobs.c) · [Callable swap C](../../matching/game/scheduler/callable.c)
@@ -15,7 +17,7 @@ The registry dispatcher retains the object while it checks the status slot and i
 | `drain_frame_callback_queue` | `0x355070` | 228 → 136 | 220 |
 | `dispatch_registered_game_state_updates` | `0x274ad00` | 764 → 704 | 451 |
 | `run_one_thread_local_job` | `0x274ba80` | 556 → 452 | 494 |
-| `enqueue_thread_local_job` | `0x5035b0` | 628 → 540 | 562 |
+| `enqueue_thread_local_job` | `0x5035b0` | 628 → 556 | 553 |
 | `destroy_thread_local_job_queue` | `0x274ba20` | 96 → 96 | **0** |
 | `destroy_callable_deque` | `0x331480` | 744 → 388 | 708 |
 | `swap_callable_storage` | `0x35b60c` | 316 → 316 | **0** |

@@ -24,7 +24,7 @@ The nested scheduler uses `register_frame_task` to wrap each callable in table `
 
 The Main state initializer adds a dynamically numbered task in group `0x927c` at `0x165c00c`. [Main initialization](post-logo-states.md#main-initialization-and-updates)
 
-After the current tasks and futures have been handled, `queue_work_and_wait` invokes its locally constructed callable at `0x3574fc`. The table `0x3085520` gives `apply_pending_scheduler_changes` at slot `+0x30`. That routine drains the pending change queue and applies insertions, removals and clears. It resets the scheduler's active byte at `+0x88`, which `queue_work_and_wait` set on entry.
+After the current tasks and futures have been handled, `queue_work_and_wait` invokes its locally constructed callable at `0x3574fc`. The table `0x3085520` gives `apply_pending_scheduler_changes` at slot `+0x30`. That routine drains insert, remove, clear and change-group operations and clears the scheduler's active byte at `+0x88`, which `queue_work_and_wait` set on entry. [Frame dispatch rebuilds](../matching/frame-dispatch.md)
 
 ## Registered game state updates
 
@@ -42,12 +42,13 @@ When bit 0 of the status is clear, `0x274adcc` calls slot `+0x20` of the object'
 
 ## Job completion and wait
 
-`queue_work_and_wait` collects the futures returned by tasks at `0x357134`. When there are futures to join, it constructs a wait job and appends it to the worker queue at `0x34cb518`. It notifies the worker at `0x3572f0`, then waits on the calling thread's condition variable. The caller runs local jobs through `run_one_thread_local_job` while it waits.
+`queue_work_and_wait` walks the ordered task groups under the scheduler mutex and collects the futures returned by each group's tasks at `0x357134`. When a group produces futures, it constructs a wait job and appends it to the worker queue at `0x34cb518`. It notifies the worker at `0x3572f0`, then waits on the calling thread's condition variable. The worker joins the group's futures and posts a completion job back to the caller. `run_one_thread_local_job` runs that completion and any other queued callbacks while the caller waits.
 
 | Table slot | Function | Role |
 | --- | --- | --- |
 | `0x3085660` | `0x3580dc` · `run_scheduler_job_and_signal_completion` | The queued job invokes its packaged callable through slot `+0x28` and fulfills its promise. |
 | `0x3085590` | `0x3581a0` · `wait_for_scheduler_task_futures` | The packaged callable joins the captured futures and posts a callback to the waiting thread. |
+| `0x3085618` | `0x3585bc` · `run_wait_completion_job` | The waiting thread invokes the packaged completion and fulfills its promise. |
 | `0x30855d0` | `0x358648` · `set_scheduler_wait_flag` | The completion callback sets the byte that `queue_work_and_wait` checks at `0x357380`. |
 
 The global queue's worker group is constructed on demand at `0x357484`. Its indexed factory at `0x357560` builds the thread configuration, and `construct_worker_thread_group` starts the workers through `start_callable_thread`. The same group constructor serves the resource manager. [Scheduler assembly](https://asr-tanyi.github.io/EOWAnalysis/#fn/main/357070/asm)

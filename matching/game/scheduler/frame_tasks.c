@@ -50,11 +50,6 @@ void f_7000359358(const struct ThreadPayload *payload) {
     callable->table->invoke(callable);
 }
 
-struct WaitCompletion {
-    const void *table;
-    uint8_t *finished;
-};
-
 void f_7000358648(const struct WaitCompletion *completion) {
     __atomic_store_n(completion->finished, 1, __ATOMIC_RELEASE);
 }
@@ -109,6 +104,10 @@ static inline __attribute__((always_inline)) void invoke_job_and_fulfill(struct 
 }
 
 void f_70003580dc(const struct QueuedJob *queued) {
+    invoke_job_and_fulfill(queued->job);
+}
+
+void f_70003585bc(const struct QueuedJob *queued) {
     invoke_job_and_fulfill(queued->job);
 }
 
