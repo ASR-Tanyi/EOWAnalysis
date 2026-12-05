@@ -50,6 +50,8 @@ Each lifetime method in Main's scheduled dependency table at `0x312abb8` matches
 | `+0x20` · Inline destruction | `0xc39da8` | 4 |
 | `+0x28` · Heap destruction | `0xc39dac` | 4 |
 
+Slot `+0x30` runs the dependency update and writes an empty future. [Scheduled dependency analysis](main-dependency.md)
+
 ## Verify
 
 The byte comparison uses Clang and LLD 17.0.6 with the function placed at its original address. Differences include any unmatched tail. The original and rebuilt routines matched in 56 AArch64 emulation cases covering duplicate IDs, signed keys, bucket collisions, rehashing, tree rotations, immediate and deferred removal, block recycling and callback lifetime. A separate sweep matched 498 deque map layouts. The checks compared the live data structures, return values and callback order with runtime calls stubbed.

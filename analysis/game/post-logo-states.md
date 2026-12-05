@@ -96,7 +96,7 @@ Once registered, the Main state can receive the common update call at `0x274adcc
 
 On the respawn path, the scene updater loads `event/Respawn.bfevfl` at `0x16713f0` and uses `wait_for_event_flow_resource` at `0x16713fc`. It passes the entry name `PassOut` to `create_named_event_flow_instance` at `0x1671420` and calls `bind_event_flow_services` at `0x1671434` when an instance exists. The binder resolves named services such as `EventFlags`, `Camera` and `Environment`. [Scene updater assembly](https://asr-tanyi.github.io/EOWAnalysis/#fn/main/166f500/asm)
 
-The other scene transition cases and the concrete type held by the scheduled dependency remain open.
+The scheduled dependency callback selects a compatible alternate for the primary object, updates its blend and weight state, and returns an empty future. The concrete class names and the other scene transition cases remain open. [Scheduled dependency analysis](../matching/main-dependency.md)
 
 ```sh
 python tools/eow.py graph main:update_main_game_state --depth 2 --out build/main-state-update.tsv
